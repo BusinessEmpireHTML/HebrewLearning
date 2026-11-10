@@ -195,12 +195,13 @@ body.has-player .view{padding-bottom:calc(196px + env(safe-area-inset-bottom))}
 .speeds button{flex:1 0 auto;min-width:46px;height:40px;border-radius:10px;border:1.5px solid var(--deck-rule);background:transparent;color:var(--deck-ink);font:600 13px/1 var(--f-ui);font-variant-numeric:tabular-nums}
 .speeds button[aria-pressed=true]{background:var(--deck-ink);color:var(--deck);border-color:var(--deck-ink)}
 .no-audio .scrub-row,.no-audio .controls .needs-audio{opacity:.35;pointer-events:none}
+@media (max-width:384px){.player{padding-inline:10px}.controls,.controls>div{gap:5px}.pbtn{min-width:42px;padding:0 6px}.pbtn.play{width:56px;height:56px}.pbtn.add{padding:0 9px 0 5px}}
 @media (max-width:350px){.pbtn.add span.lbl{display:none}.pbtn.add{padding:0 8px}.pbtn{min-width:40px}}
 @media (min-width:640px){.controls{gap:12px}.controls>div{gap:10px}.pbtn{min-width:52px}}
 
 /* ---------- dialogs ---------- */
 dialog{color:var(--ink)}
-dialog::backdrop{background:var(--veil)}
+dialog::backdrop{background:rgba(14,13,11,.62)}
 .modal{border:1.5px solid var(--ink);border-radius:20px;background:var(--surface);padding:20px;width:min(420px,calc(100vw - 32px));box-shadow:6px 6px 0 rgba(0,0,0,.25)}
 .modal h2{font:700 21px/1.25 var(--f-display);overflow-wrap:anywhere}
 .modal p{margin-top:8px;color:var(--ink-2)}
@@ -226,10 +227,9 @@ dialog::backdrop{background:var(--veil)}
 .clip .btn{margin-left:auto}
 .clip-hint{flex-basis:100%;font-size:12.5px;color:var(--ink-2)}
 .sugg{display:grid;gap:6px;margin-top:-6px}
-.sugg-row{display:flex;align-items:center;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
-.sugg-row::-webkit-scrollbar{display:none}
+.sugg-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
 .sugg-row>span{flex:none;font-size:12px;color:var(--ink-2);min-width:52px}
-.sugg-chip{flex:none;min-height:44px;padding:2px 13px;border-radius:12px;border:1.5px solid var(--rule);background:var(--paper);font:500 22px/1.5 var(--f-he);direction:rtl}
+.sugg-chip{max-width:100%;min-height:44px;padding:2px 13px;border-radius:12px;border:1.5px solid var(--rule);background:var(--paper);font:500 22px/1.5 var(--f-he);direction:rtl}
 .sugg-chip.lex{border-color:var(--accent);background:var(--accent-soft)}
 .kb-bar{display:flex;align-items:center;gap:8px;margin-top:-6px}
 .kb{display:grid;gap:5px;user-select:none;-webkit-user-select:none;padding:8px;border-radius:14px;background:var(--sunk)}
@@ -242,6 +242,7 @@ dialog::backdrop{background:var(--veil)}
 .key.fn{font:600 13px/1 var(--f-ui);background:var(--paper)}
 .key.wide{grid-column:span 4}
 #ed-err{color:var(--bad);font-size:14px;font-weight:600}
+@media (max-width:384px){.sheet-body{padding-inline:12px}.kb{padding:6px}.kb-row{gap:3px}}
 @media (min-width:640px){
   .sheet{width:560px;height:auto;max-height:92vh;margin:auto;border:1.5px solid var(--ink);border-radius:20px;box-shadow:8px 8px 0 rgba(0,0,0,.25)}
   .sheet form{height:auto;max-height:calc(92vh - 3px)}
@@ -962,6 +963,7 @@ async function addFiles(fileList, attachTo) {
   for (const f of files) {
     if (!isAudioFile(f)) { toast(`“${f.name}” doesn’t look like an audio file`); continue; }
     const base = f.name.replace(/\.[^.]+$/, '');
+    if (!attachTo && lessons.some(l => l.hasAudio && l.fileName === f.name && l.size === f.size)) { toast(`“${base}” is already in your library`); continue; }
     let lesson = attachTo ? lessons.find(l => l.id === attachTo) : lessons.find(l => !l.hasAudio && (l.name === base || l.fileName === f.name));
     try {
       const data = await f.arrayBuffer();
@@ -1074,7 +1076,7 @@ async function openLesson(id) {
   return true;
 }
 function savePos() {
-  if (!cur.lesson || !hasAudio() || !isFinite(audio.currentTime)) return;
+  if (!cur.lesson || !hasAudio() || !isFinite(audio.currentTime) || S.view === 'review') return;
   if (Math.abs((cur.lesson.lastPos || 0) - audio.currentTime) < 0.5) return;
   cur.lesson.lastPos = audio.currentTime;
   P.lastSave = Date.now();
@@ -1158,9 +1160,10 @@ async function deleteCard(c) {
   renderTimeline(); renderMarks();
   return true;
 }
+function leaveLoop(t) { if (P.loopA != null && P.loopB != null && (t >= P.loopB || t < P.loopA - 3.5)) clearLoop(); }
 function jumpTo(c) {
   if (!hasAudio()) { toast('Attach this lesson’s audio to play it'); return; }
-  P.clipEnd = null;
+  P.clipEnd = null; leaveLoop(c.start);
   audio.currentTime = clamp(c.start, 0, Math.max(0, getDur() - 0.05));
   audio.play().catch(() => {});
   updateProgress();
@@ -1183,7 +1186,7 @@ function togglePlay() {
 }
 function seekTo(t) {
   if (!hasAudio()) return;
-  P.clipEnd = null;
+  P.clipEnd = null; leaveLoop(t);
   audio.currentTime = clamp(t, 0, Math.max(0, getDur() - 0.05));
   updateProgress();
 }
@@ -1275,6 +1278,7 @@ audio.addEventListener('loadedmetadata', () => {
   renderMarks(); renderLoop(); updateProgress();
   if (S.view === 'lesson') updateLessonMeta();
 });
+audio.addEventListener('durationchange', () => { renderMarks(); renderLoop(); updateProgress(); if (S.view === 'lesson') updateLessonMeta(); });
 audio.addEventListener('timeupdate', tick);
 audio.addEventListener('seeked', updateProgress);
 audio.addEventListener('play', () => { cancelAnimationFrame(P.raf); rafLoop(); setPlayIcon(); if (window.speechSynthesis) { try { speechSynthesis.cancel(); } catch (e) { /* ignore */ } } });
@@ -1348,7 +1352,7 @@ function openEditor(card) {
   renderClipTimes(); applyKb(); updateSuggestions();
   edDlg.showModal();
   $('.sheet-body', edDlg).scrollTop = 0;
-  if (!card && matchMedia('(hover:hover)').matches) edEn.focus();
+  if (!card) edEn.focus();
 }
 function closeEditor() { if (edDlg.open) edDlg.close(); }
 function renderClipTimes() { $('#ed-start').textContent = fmtT(ED.start); $('#ed-end').textContent = fmtT(ED.end); }
@@ -1657,6 +1661,7 @@ function drillOptions(rerender) {
 }
 
 function renderDrills(topicId, mode) {
+  window.scrollTo(0, 0);
   dRoot.classList.toggle('hide-dtr', !DR.tr);
   DR.ses = null;
   if (!topicId) return renderDrillHome();
@@ -1863,8 +1868,15 @@ function renderResult() {
 const VIEWS = { library: '#v-library', lesson: '#v-lesson', review: '#v-review', drills: '#v-drills' };
 const NAV = { listen: '#/listen', drills: '#/drills' };
 function showView(name) {
-  if (S.view !== name) { window.scrollTo(0, 0); if (!audio.paused) audio.pause(); P.clipEnd = null; }
+  const prev = S.view;
+  if (prev !== name) {
+    if (prev === 'lesson') savePos();                      // remember where I was listening
+    if (!audio.paused) audio.pause();
+    P.clipEnd = null;
+    window.scrollTo(0, 0);
+  }
   S.view = name;
+  if (prev === 'review' && name !== 'review' && hasAudio() && cur.lesson) audio.currentTime = cur.lesson.lastPos || 0;   // review clips don’t move my place
   for (const [k, sel] of Object.entries(VIEWS)) $(sel).classList.toggle('on', k === name);
   $('#player').hidden = name !== 'lesson';
   document.body.classList.toggle('has-player', name === 'lesson');
