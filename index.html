@@ -8,11 +8,12 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Ozen">
-<meta name="description" content="Ozen — a Hebrew listening companion: pin flashcards to moments in your own lesson audio, and drill everyday phrases.">
-<title>Ozen — Hebrew listening companion</title>
+<meta name="description" content="Ozen — a Hebrew companion: learn to read with niqqud, pin flashcards to moments in your own lesson audio, and drill everyday phrases.">
+<title>Ozen — Hebrew reading and listening companion</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2064%2064'%3E%3Crect%20width%3D'64'%20height%3D'64'%20rx%3D'14'%20fill%3D'%231B1915'%2F%3E%3Ctext%20x%3D'32'%20y%3D'47'%20font-size%3D'42'%20font-weight%3D'700'%20text-anchor%3D'middle'%20fill%3D'%23E6B450'%20font-family%3D'Frank%20Ruhl%20Libre%2CTimes%20New%20Roman%2Cserif'%3E%D7%90%3C%2Ftext%3E%3C%2Fsvg%3E">
 <!--
-  Ozen · single-file Hebrew listening companion. No build step, no network requests: open this file and it works.
+  Ozen · single-file Hebrew companion: a reading course (ported from the Nekudot project), a listen-along player
+  for your own lesson audio, and phrase drills. No build step, no network requests: open this file and it works.
   Everything you add (audio, cards, scores) is stored only in this browser (IndexedDB + localStorage).
   Embedded fonts: Frank Ruhl Libre (c) The Frank Ruhl Libre Project Authors, and Instrument Sans (c) The Instrument Sans
   Project Authors — both under the SIL Open Font License 1.1 (https://openfontlicense.org), served via Google Fonts.
@@ -34,6 +35,7 @@
   --good:#2F6B3A;--good-ink:#FFFFFF;--good-soft:rgba(47,107,58,.12);--bad:#A8382A;--bad-soft:rgba(168,56,42,.10);
   --deck:#1B1915;--deck-2:#2B2822;--deck-ink:#F2ECDD;--deck-ink-2:#B9B09C;--deck-rule:#403B32;--gold:#E6B450;--gold-ink:#1B1508;
   --veil:rgba(20,18,14,.55);
+  --hs:1;
   color-scheme:light;
 }
 @media (prefers-color-scheme:dark){
@@ -83,7 +85,9 @@ a{color:inherit}
 .icon-btn{width:44px;height:44px;display:inline-grid;place-items:center;border-radius:12px;border:1.5px solid transparent;background:transparent;flex:none;padding:0}
 .icon-btn:hover{background:var(--accent-soft)}
 .rule{height:5px;border-top:1.5px solid var(--ink);border-bottom:1px solid var(--ink)}
-@media (max-width:400px){.brand span{display:none}}
+@media (max-width:560px){.brand span{display:none}}
+@media (max-width:470px){.tabs a i{display:none}.tabs a{padding:0 12px}}
+@media (max-width:350px){.top{gap:5px}.tabs a{padding:0 9px;font-size:13px}.icon-btn#theme{width:38px}}
 
 /* ---------- shared pieces ---------- */
 .view{display:none;padding-bottom:48px}
@@ -151,7 +155,7 @@ body.has-player .view{padding-bottom:calc(196px + env(safe-area-inset-bottom))}
 .tcard-edit{position:relative;background:var(--paper);color:var(--ink-2)}
 .tcard-edit .ic svg{width:19px;height:19px}
 .tcard-body{display:grid;gap:2px;width:100%;text-align:left;padding:12px 14px 13px;border-radius:16px;border:1.5px solid var(--rule);background:var(--surface);min-height:64px;align-content:center}
-.tcard-he{font:500 28px/1.5 var(--f-he);text-align:right;overflow-wrap:anywhere}
+.tcard-he{font:500 calc(28px*var(--hs))/1.5 var(--f-he);text-align:right;overflow-wrap:anywhere}
 .tcard-tr{font-style:italic;color:var(--ink-2)}
 .tcard-en{font-weight:600}
 .tcard-note{font-size:13px;color:var(--ink-2);margin-top:5px;padding-top:6px;border-top:1px dashed var(--rule)}
@@ -259,7 +263,7 @@ dialog::backdrop{background:rgba(14,13,11,.62)}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
 .rv-label{font:600 11px/1 var(--f-ui);letter-spacing:.12em;text-transform:uppercase;color:var(--ink-2);margin:14px 0 0}
 .rv-card{background:var(--surface);border:1.5px solid var(--ink);border-radius:20px;padding:26px 18px;min-height:270px;display:grid;align-content:center;justify-items:center;gap:8px;text-align:center;box-shadow:6px 6px 0 var(--sunk)}
-.rv-he{font:500 clamp(34px,10vw,50px)/1.45 var(--f-he);overflow-wrap:anywhere}
+.rv-he{font:500 calc(clamp(34px,10vw,50px)*var(--hs))/1.45 var(--f-he);overflow-wrap:anywhere}
 .rv-tr{font-style:italic;color:var(--ink-2);font-size:18px}
 .rv-en{font:700 clamp(21px,5.6vw,26px)/1.25 var(--f-display)}
 .rv-note{font-size:14px;color:var(--ink-2);border-top:1px dashed var(--rule);padding-top:8px;margin-top:4px}
@@ -300,7 +304,7 @@ dialog::backdrop{background:rgba(14,13,11,.62)}
 .sent-en{font-weight:600}
 .form{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 10px;align-items:center}
 .form .speak{grid-row:1/3;grid-column:1}
-.form .he{grid-column:2;font:500 27px/1.5 var(--f-he);text-align:right;overflow-wrap:anywhere}
+.form .he{grid-column:2;font:500 calc(27px*var(--hs))/1.5 var(--f-he);text-align:right;overflow-wrap:anywhere}
 .form .sub{grid-column:2;display:flex;justify-content:flex-end;align-items:center;gap:8px;flex-wrap:wrap;min-height:4px}
 .form .tr,.fb-tr{font-style:italic;color:var(--ink-2);text-align:right;font-size:14.5px}
 .voice-only{display:none!important}
@@ -313,13 +317,13 @@ dialog::backdrop{background:rgba(14,13,11,.62)}
 .prompt{margin-top:14px;background:var(--surface);border:1.5px solid var(--ink);border-radius:20px;padding:22px 18px;text-align:center;box-shadow:6px 6px 0 var(--sunk);display:grid;gap:8px;justify-items:center}
 .prompt .lbl{font:600 11px/1 var(--f-ui);letter-spacing:.14em;text-transform:uppercase;color:var(--ink-2)}
 .prompt .en{font:700 clamp(23px,6.4vw,30px)/1.2 var(--f-display)}
-.prompt .he{font:500 clamp(32px,9.4vw,44px)/1.45 var(--f-he)}
+.prompt .he{font:500 calc(clamp(32px,9.4vw,44px)*var(--hs))/1.45 var(--f-he)}
 .prompt .tr{font-style:italic;color:var(--ink-2)}
 .opts{display:grid;gap:10px;margin-top:18px}
 .opt{display:flex;align-items:center;gap:12px;width:100%;min-height:62px;padding:9px 14px;border-radius:14px;border:1.5px solid var(--ink);background:var(--surface);text-align:left;color:var(--ink)}
 .opt .n{flex:none;width:26px;height:26px;border-radius:50%;border:1.5px solid var(--rule);display:grid;place-items:center;font:600 12px/1 var(--f-ui);color:var(--ink-2)}
 .opt .t{flex:1;min-width:0;font-weight:600}
-.opt .t .he{display:block;font:500 26px/1.5 var(--f-he);text-align:right}
+.opt .t .he{display:block;font:500 calc(26px*var(--hs))/1.5 var(--f-he);text-align:right}
 .opt .t small.tr{display:block;font-weight:400;font-style:italic;color:var(--ink-2);text-align:right}
 .opt .t .tag{margin-left:6px}
 .opt:not([disabled]):active{transform:translateY(1px)}
@@ -332,7 +336,7 @@ dialog::backdrop{background:rgba(14,13,11,.62)}
 .tray.right{border-style:solid;border-color:var(--good);background:var(--good-soft)}
 .tray.wrong{border-style:solid;border-color:var(--bad);background:var(--bad-soft)}
 .pool{direction:rtl;display:flex;flex-wrap:wrap;gap:10px 8px;justify-content:center;margin-top:18px}
-.tile{min-height:50px;padding:2px 14px;border-radius:12px;border:1.5px solid var(--ink);background:var(--paper);font:500 26px/1.5 var(--f-he);box-shadow:0 3px 0 var(--ink);color:var(--ink)}
+.tile{min-height:50px;padding:2px 14px;border-radius:12px;border:1.5px solid var(--ink);background:var(--paper);font:500 calc(26px*var(--hs))/1.5 var(--f-he);box-shadow:0 3px 0 var(--ink);color:var(--ink)}
 .tile:active{transform:translateY(2px);box-shadow:0 1px 0 var(--ink)}
 .tile.used{visibility:hidden}
 .b-actions{display:flex;gap:10px;margin-top:20px}
@@ -344,7 +348,7 @@ dialog::backdrop{background:rgba(14,13,11,.62)}
 .fb.ok .fb-h{color:var(--good)}
 .fb.no .fb-h{color:var(--bad)}
 .fb-h .speak{margin-left:auto}
-.fb .he{font:500 29px/1.5 var(--f-he);text-align:right}
+.fb .he{font:500 calc(29px*var(--hs))/1.5 var(--f-he);text-align:right}
 .fb .en{font-weight:600}
 .next-bar{position:sticky;bottom:0;padding:12px 0 calc(12px + env(safe-area-inset-bottom));margin-top:8px;background:linear-gradient(transparent,var(--paper) 28%)}
 .next-bar .btn{width:100%}
@@ -362,17 +366,105 @@ body.has-player .toast{bottom:calc(180px + env(safe-area-inset-bottom))}
 .veil.on{display:grid}
 .veil div{border:2px dashed #fff;border-radius:24px;padding:40px 28px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+/* ---------- reading course ---------- */
+.stats3{display:grid;grid-template-columns:repeat(3,1fr);border:1.5px solid var(--ink);border-radius:16px;background:var(--surface);overflow:hidden;margin-bottom:12px}
+.stats3 div{padding:12px 6px 11px;text-align:center;border-left:1px solid var(--rule)}
+.stats3 div:first-child{border-left:0}
+.stats3 b{display:block;font:700 27px/1.15 var(--f-display);font-variant-numeric:tabular-nums}
+.stats3 small,.cell small{font:600 10.5px/1.3 var(--f-ui);letter-spacing:.11em;text-transform:uppercase;color:var(--ink-2)}
+.btn.wide{width:100%;white-space:normal;text-align:center;padding-block:8px}
+.quick{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+@media (min-width:620px){.quick{grid-template-columns:repeat(4,1fr)}}
+.quick a{display:grid;gap:3px;align-content:start;padding:12px 13px;border:1.5px solid var(--ink);border-radius:14px;background:var(--surface);text-decoration:none;box-shadow:3px 3px 0 var(--sunk)}
+.quick a:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--sunk)}
+.quick strong{display:flex;align-items:center;gap:7px;font-weight:600;line-height:1.2}
+.quick strong .ic{color:var(--accent)}
+.quick small{color:var(--ink-2);font-size:12.5px;line-height:1.35}
+.unit-h{display:grid;grid-template-columns:auto 1fr auto;gap:0 14px;align-items:center;margin:34px 0 16px;padding-top:16px;border-top:1.5px solid var(--ink)}
+.unit-h .num{grid-row:1/3;align-self:start;font:900 46px/1 var(--f-he);color:var(--accent);min-width:38px;text-align:center}
+.unit-h h2{font:700 21px/1.2 var(--f-display)}
+.unit-h .cnt{font:600 13px/1 var(--f-ui);color:var(--ink-2);font-variant-numeric:tabular-nums}
+.unit-h p{grid-column:2/4;color:var(--ink-2);font-size:14px;margin-top:3px}
+.seals{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:18px 6px}
+.lz{display:grid;justify-items:center;align-content:start;gap:5px;text-align:center;text-decoration:none;padding:2px}
+.seal{width:62px;height:62px;border-radius:50%;display:grid;place-items:center;border:1.5px solid var(--ink);background:var(--surface);box-shadow:3px 3px 0 var(--sunk);margin-bottom:3px}
+.seal .he{font:700 21px/1 var(--f-he)}
+.lz strong{font-weight:600;font-size:13px;line-height:1.25}
+.lz small{font:600 9.5px/1.2 var(--f-ui);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-2)}
+.lz.current .seal{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);box-shadow:0 0 0 5px var(--accent-soft),3px 3px 0 var(--sunk)}
+.lz.current small{color:var(--accent)}
+.lz.completed .seal{background:var(--ink);color:var(--paper)}
+.lz.completed small{color:var(--good)}
+.lz.locked{opacity:.62}
+.lz.locked .seal{border-style:dashed;border-color:var(--ink-3);background:transparent;box-shadow:none;color:var(--ink-3)}
+a.lz:active .seal{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--sunk)}
+.sizes{display:inline-flex;gap:2px;padding:3px;border:1.5px solid var(--rule);border-radius:12px}
+.sizes button{width:46px;height:40px;border:0;border-radius:9px;background:transparent;color:var(--ink-2);line-height:1;padding:0}
+.sizes button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+.rx{min-height:250px;align-content:center}
+.rx.slim{min-height:0}
+.rx .glyph{font:500 calc(84px*var(--hs))/1.4 var(--f-he)}
+.rx .he.big{font:500 calc(74px*var(--hs))/1.45 var(--f-he)}
+.rx .he.mid{font:500 calc(clamp(40px,12.5vw,52px)*var(--hs))/1.5 var(--f-he)}
+.rx-sound{font-weight:700;color:var(--accent)}
+.rx-sound.big{font:700 23px/1.2 var(--f-display)}
+.rx-note{color:var(--ink-2);max-width:42ch;font-size:15px;line-height:1.55}
+.rx-ex{display:flex;align-items:center;justify-content:center;gap:20px;margin-top:6px}
+.rx-ex div{display:grid;justify-items:center}
+.rx-ex .he{font:500 calc(50px*var(--hs))/1.45 var(--f-he)}
+.rx-ex small{font-weight:700;color:var(--accent)}
+.rx-ex .was,.rx-ex .was small{color:var(--ink-3)}
+.arrow{color:var(--accent);font-size:21px}
+.finals{display:grid;gap:8px;width:100%;max-width:340px}
+.finals div{display:grid;grid-template-columns:auto 1fr auto 1fr auto;align-items:center;gap:8px;padding:6px 14px;border:1px solid var(--rule);border-radius:12px;background:var(--paper)}
+.finals .he{font:500 calc(30px*var(--hs))/1.4 var(--f-he)}
+.finals small{color:var(--ink-2);font-weight:600;font-size:12.5px;text-align:left}
+.finals small:nth-of-type(2){text-align:right}
+.ropts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
+.ropts.three{grid-template-columns:1fr}
+.ropt{min-height:64px;padding:8px;border-radius:14px;border:1.5px solid var(--ink);background:var(--surface);font:700 19px/1.2 var(--f-display);color:var(--ink);overflow-wrap:anywhere}
+.ropt.he{font:500 calc(36px*var(--hs))/1.45 var(--f-he)}
+.ropt:not([disabled]):active{transform:translateY(1px)}
+.ropt.right{border-color:var(--good);background:var(--good-soft);color:var(--good)}
+.ropt.wrong{border-color:var(--bad);background:var(--bad-soft);color:var(--bad)}
+.ropt.dim{opacity:.5}
+.match{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
+.match>div{display:grid;gap:9px;align-content:start}
+.mtile{min-height:56px;padding:6px;border-radius:12px;border:1.5px solid var(--ink);background:var(--surface);font:700 16px/1.2 var(--f-display);color:var(--ink);overflow-wrap:anywhere}
+.mtile.he{font:500 calc(27px*var(--hs))/1.45 var(--f-he)}
+.mtile.sel{border-color:var(--accent);background:var(--accent-soft);box-shadow:0 0 0 2px var(--accent)}
+.mtile.bad{border-color:var(--bad);background:var(--bad-soft)}
+.mtile.done{border-color:var(--good);background:var(--good-soft);opacity:.45}
+.flu-time{font:700 24px/1 var(--f-display);font-variant-numeric:tabular-nums;min-width:52px}
+.flu-time.low{color:var(--bad)}
+.refgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:8px}
+.ref{display:grid;justify-items:center;gap:1px;padding:8px 4px 9px;border:1.5px solid var(--rule);border-radius:12px;background:var(--surface);color:var(--ink)}
+.ref .he{font:500 calc(28px*var(--hs))/1.5 var(--f-he)}
+.ref small{font-size:11px;color:var(--ink-2);font-weight:600;line-height:1.2}
+.ref b{font-size:11px;color:var(--accent)}
+.ref[aria-pressed=true]{border-color:var(--accent);background:var(--accent-soft)}
+.ref-note{position:sticky;top:8px;z-index:4;margin:6px 0 0;background:var(--surface);border:1.5px solid var(--ink);color:var(--ink);box-shadow:3px 3px 0 var(--sunk)}
+.cells{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+@media (min-width:620px){.cells{grid-template-columns:repeat(4,1fr)}}
+.cell{display:grid;gap:2px;padding:13px 14px;border:1.5px solid var(--ink);border-radius:14px;background:var(--surface)}
+.cell b{font:700 26px/1.15 var(--f-display);color:var(--accent);font-variant-numeric:tabular-nums}
+.weak{display:flex;align-items:center;gap:16px;padding:8px 0;border-bottom:1px solid var(--rule)}
+.weak .he{font:500 32px/1.5 var(--f-he);min-width:44px;text-align:center}
+.weak span:last-child{display:grid}
+.weak small{color:var(--ink-2);font-size:13px}
 </style>
 </head>
 <body>
 <div class="wrap">
   <header class="top">
-    <a class="brand" href="#/listen" aria-label="Ozen — home">
-      <b class="he" lang="he">אֹזֶן</b><span>Ozen · listening companion</span>
+    <a class="brand" href="#/" aria-label="Ozen — home">
+      <b class="he" lang="he">אֹזֶן</b><span>Ozen · Hebrew companion</span>
     </a>
     <nav class="tabs" aria-label="Sections">
-      <a id="tab-listen" href="#/listen"><i lang="he">א</i>Listen</a>
-      <a id="tab-drills" href="#/drills"><i lang="he">ב</i>Drills</a>
+      <a id="tab-read" href="#/read"><i lang="he">א</i>Read</a>
+      <a id="tab-listen" href="#/listen"><i lang="he">ב</i>Listen</a>
+      <a id="tab-drills" href="#/drills"><i lang="he">ג</i>Drills</a>
     </nav>
     <button class="icon-btn" id="theme" aria-label="Switch light / dark mode"><span id="theme-ic"></span></button>
   </header>
@@ -381,8 +473,8 @@ body.has-player .toast{bottom:calc(180px + env(safe-area-inset-bottom))}
   <main>
     <!-- ============ LISTEN: library ============ -->
     <section class="view" id="v-library">
-      <div class="hero" data-glyph="א">
-        <p class="eyebrow">Part one · Listen along</p>
+      <div class="hero" data-glyph="ב">
+        <p class="eyebrow">Part two · Listen along</p>
         <h1>Your lessons <span class="he" lang="he">שִׁעוּרִים</span></h1>
         <p class="lede">Load a lesson, pause on a phrase, and pin a card to that exact moment. Audio and notes stay on this device.</p>
       </div>
@@ -443,6 +535,9 @@ body.has-player .toast{bottom:calc(180px + env(safe-area-inset-bottom))}
 
     <!-- ============ DRILLS ============ -->
     <section class="view" id="v-drills"><div id="drills-root"></div></section>
+
+    <!-- ============ READ: the reading course ============ -->
+    <section class="view" id="v-read"><div id="read-root"></div></section>
   </main>
 </div>
 
@@ -670,6 +765,341 @@ esrim עֶשְׂרִים|shloshim שְׁלוֹשִׁים|arbaim אַרְבָּע
 `;
 
 /* =====================================================================
+   READING COURSE (ported from the Nekudot project) — letters, vowel
+   points and the rules that connect them, as thirty sealed lessons.
+   ===================================================================== */
+/* Unicode building blocks (Hebrew block code points) */
+const U = {
+  sheva: "\u05B0", hatafSegol: "\u05B1", hatafPatah: "\u05B2", hatafQamats: "\u05B3",
+  hiriq: "\u05B4", tsere: "\u05B5", segol: "\u05B6", patah: "\u05B7", qamats: "\u05B8",
+  holam: "\u05B9", qubuts: "\u05BB", dagesh: "\u05BC", shinDot: "\u05C1", sinDot: "\u05C2",
+  alef: "\u05D0", bet: "\u05D1", gimel: "\u05D2", dalet: "\u05D3", he: "\u05D4", vav: "\u05D5",
+  zayin: "\u05D6", het: "\u05D7", tet: "\u05D8", yod: "\u05D9", kafFinal: "\u05DA", kaf: "\u05DB",
+  lamed: "\u05DC", memFinal: "\u05DD", mem: "\u05DE", nunFinal: "\u05DF", nun: "\u05E0",
+  samekh: "\u05E1", ayin: "\u05E2", peFinal: "\u05E3", pe: "\u05E4", tsadiFinal: "\u05E5",
+  tsadi: "\u05E6", qof: "\u05E7", resh: "\u05E8", shin: "\u05E9", tav: "\u05EA",
+};
+const holamMale = (char) => char + U.vav + U.holam;
+
+/* ---------------------------------------------------------------------
+   LETTERS
+--------------------------------------------------------------------- */
+const LETTERS = {
+  alef:   { id: "alef", char: U.alef, name: "Alef", sound: "", silent: true, note: "A silent letter. It just carries whatever vowel sound sits under or over it." },
+  vet:    { id: "vet", char: U.bet, name: "Vet", sound: "v", note: "This is Bet without its dot — a soft “v” sound." },
+  gimel:  { id: "gimel", char: U.gimel, name: "Gimel", sound: "g", note: "Always a hard “g”, like in “go”." },
+  dalet:  { id: "dalet", char: U.dalet, name: "Dalet", sound: "d" },
+  he:     { id: "he", char: U.he, name: "He", sound: "h", note: "At the end of a word, He is usually silent." },
+  vav:    { id: "vav", char: U.vav, name: "Vav", sound: "v", note: "Vav can also team up with a vowel mark to spell “oh” or “oo”." },
+  zayin:  { id: "zayin", char: U.zayin, name: "Zayin", sound: "z" },
+  het:    { id: "het", char: U.het, name: "Het", sound: "ch", note: "A deep sound from the back of the throat, like in “Bach”." },
+  tet:    { id: "tet", char: U.tet, name: "Tet", sound: "t", note: "Sounds just like Tav — Hebrew spelling keeps them apart for historical reasons." },
+  yod:    { id: "yod", char: U.yod, name: "Yod", sound: "y", note: "Also teams up with vowels to make a long “ee” sound." },
+  khaf:   { id: "khaf", char: U.kaf, name: "Khaf", sound: "kh", note: "This is Kaf without its dot — a breathy “kh”, like gently clearing your throat." },
+  lamed:  { id: "lamed", char: U.lamed, name: "Lamed", sound: "l" },
+  mem:    { id: "mem", char: U.mem, name: "Mem", sound: "m" },
+  nun:    { id: "nun", char: U.nun, name: "Nun", sound: "n" },
+  samekh: { id: "samekh", char: U.samekh, name: "Samekh", sound: "s", note: "Sounds just like Sin." },
+  ayin:   { id: "ayin", char: U.ayin, name: "Ayin", sound: "", silent: true, note: "Historically a deep guttural sound. Silent for most Hebrew speakers today." },
+  fe:     { id: "fe", char: U.pe, name: "Fe", sound: "f", note: "This is Pe without its dot — an “f” sound." },
+  tsadi:  { id: "tsadi", char: U.tsadi, name: "Tsadi", sound: "ts", note: "Like the “ts” in “cats”." },
+  qof:    { id: "qof", char: U.qof, name: "Qof", sound: "k", note: "Sounds just like Kaf-with-a-dot." },
+  resh:   { id: "resh", char: U.resh, name: "Resh", sound: "r" },
+  shin:   { id: "shin", char: U.shin + U.shinDot, name: "Shin", sound: "sh", note: "The dot on the right means “sh”." },
+  sin:    { id: "sin", char: U.shin + U.sinDot, name: "Sin", sound: "s", note: "Same letter as Shin — but the dot moves to the left and the sound changes to “s”." },
+  tav:    { id: "tav", char: U.tav, name: "Tav", sound: "t" },
+  bet:      { id: "bet", char: U.bet + U.dagesh, name: "Bet", sound: "b", note: "A dot inside Vet (a dagesh) hardens the sound from “v” to “b”.", pairOf: "vet" },
+  kaf:      { id: "kaf", char: U.kaf + U.dagesh, name: "Kaf", sound: "k", note: "A dagesh hardens Khaf from “kh” to “k”.", pairOf: "khaf" },
+  pe:       { id: "pe", char: U.pe + U.dagesh, name: "Pe", sound: "p", note: "A dagesh hardens Fe from “f” to “p”.", pairOf: "fe" },
+  khafSofit:  { id: "khafSofit", char: U.kafFinal, name: "Final Khaf", sound: "kh", note: "How Khaf looks at the end of a word — same sound, different shape.", finalOf: "khaf" },
+  memSofit:   { id: "memSofit", char: U.memFinal, name: "Final Mem", sound: "m", note: "How Mem looks at the end of a word.", finalOf: "mem" },
+  nunSofit:   { id: "nunSofit", char: U.nunFinal, name: "Final Nun", sound: "n", note: "How Nun looks at the end of a word.", finalOf: "nun" },
+  feSofit:    { id: "feSofit", char: U.peFinal, name: "Final Fe", sound: "f", note: "How Fe looks at the end of a word.", finalOf: "fe" },
+  tsadiSofit: { id: "tsadiSofit", char: U.tsadiFinal, name: "Final Tsadi", sound: "ts", note: "How Tsadi looks at the end of a word.", finalOf: "tsadi" },
+};
+
+/* ---------------------------------------------------------------------
+   VOWELS (niqqud)
+--------------------------------------------------------------------- */
+const VOWELS = {
+  qamats:      { id: "qamats", mark: U.qamats, name: "Qamats", sound: "ah", note: "Looks like a small T. Makes an “ah” sound." },
+  patah:       { id: "patah", mark: U.patah, name: "Patach", sound: "ah", note: "A single horizontal line. Also makes an “ah” sound — same as Qamats." },
+  hiriq:       { id: "hiriq", mark: U.hiriq, name: "Hiriq", sound: "ee", note: "A single dot underneath. Makes an “ee” sound." },
+  tsere:       { id: "tsere", mark: U.tsere, name: "Tzere", sound: "eh", note: "Two dots in a row. Makes an “eh” sound." },
+  segol:       { id: "segol", mark: U.segol, name: "Segol", sound: "eh", note: "Three dots like a tiny triangle. Also makes an “eh” sound — same as Tzere." },
+  holam:       { id: "holam", mark: U.holam, name: "Holam", sound: "oh", note: "A single dot up and to the left. Makes an “oh” sound." },
+  qubuts:      { id: "qubuts", mark: U.qubuts, name: "Qubuts", sound: "oo", note: "Three diagonal dots underneath. Makes an “oo” sound." },
+  shuruk:      { id: "shuruk", mark: U.vav + U.dagesh, name: "Shuruk", sound: "oo", note: "A Vav with a dot in its belly. Also makes an “oo” sound — same as Qubuts.", isVavForm: true },
+  shva:        { id: "shva", mark: U.sheva, name: "Shva", sound: "", note: "Two dots stacked vertically. Usually silent — it just means “no vowel here, keep moving”." },
+  hatafPatah:  { id: "hatafPatah", mark: U.hatafPatah, name: "Hataf Patach", sound: "ah", note: "A quick, light “ah” — a Shva blended with a Patach. Appears under guttural letters." },
+  hatafSegol:  { id: "hatafSegol", mark: U.hatafSegol, name: "Hataf Segol", sound: "eh", note: "A quick, light “eh” — a Shva blended with a Segol." },
+  hatafQamats: { id: "hatafQamats", mark: U.hatafQamats, name: "Hataf Qamats", sound: "oh", note: "A quick, light “oh” — not “ah”! This one pairs with the rare short-O Qamats sound." },
+};
+
+const GUTTURALS = ["alef", "he", "het", "ayin"];
+const HATAFS = ["hatafPatah", "hatafSegol", "hatafQamats"];
+/** One readable syllable. A final-form letter never carries a vowel of its own,
+    so it is shown closing a syllable that Alef opens (אָם reads "ahm"). */
+function syl(letterId, vowelId) {
+  const L = LETTERS[letterId], V = vowelId ? VOWELS[vowelId] : null;
+  if (L.finalOf && V) return { hebrew: U.alef + V.mark + L.char + (letterId === "khafSofit" ? U.sheva : ""), translit: V.sound + L.sound };
+  const translit = (L.silent ? "" : L.sound) + (V ? V.sound : "");
+  return { hebrew: L.char + (V ? V.mark : ""), translit: translit || (L.silent ? "(silent)" : L.sound) };
+}
+/** Keeps generated practice syllables to combinations that occur in real Hebrew. */
+function validCombo(letterId, vowelId) {
+  const L = LETTERS[letterId], V = VOWELS[vowelId];
+  if (!L || !V) return false;
+  if (HATAFS.includes(vowelId)) return GUTTURALS.includes(letterId);            // reduced vowels only sit under gutturals
+  if (vowelId === "shva") return !L.silent && !L.finalOf;                        // nothing to read under a silent letter
+  if (letterId === "vav" && (vowelId === "holam" || vowelId === "shuruk")) return false;   // וֹ and וּ are the vowels themselves
+  return true;
+}
+
+/* ---------------------------------------------------------------------
+   CURRICULUM — thirty lessons in five units; each one unlocks the next.
+   icon = what is pressed into the lesson's seal ("★" = checkpoint).
+--------------------------------------------------------------------- */
+const CURRICULUM = [
+  { unit: 1, unitTitle: "First Sounds", unitDesc: "Silent letters, five vowel sounds, and your first readable syllables.",
+    id: "u1l1", title: "Getting Started", icon: "א", newLetters: ["alef", "vet", "mem"], newVowels: ["qamats", "patah"] },
+  { unit: 1, id: "u1l2", title: "The EE Sound", icon: "ל", newLetters: ["lamed", "shin"], newVowels: ["hiriq"] },
+  { unit: 1, id: "u1l3", title: "The EH Sound", icon: "ר", newLetters: ["resh", "dalet"], newVowels: ["tsere", "segol"] },
+  { unit: 1, id: "u1l4", title: "The OH Sound", icon: "נ", newLetters: ["nun", "vav"], newVowels: ["holam"] },
+  { unit: 1, id: "u1l5", title: "The OO Sound", icon: "ת", newLetters: ["tav", "yod"], newVowels: ["qubuts", "shuruk"] },
+  { unit: 1, id: "u1l6", title: "Three More Letters", icon: "כ", newLetters: ["khaf", "gimel", "he"], newVowels: [] },
+  { unit: 1, id: "u1l7", title: "Checkpoint", icon: "★", type: "checkpoint" },
+
+  { unit: 2, unitTitle: "The Rest of the Alphabet", unitDesc: "Nine more letters and the shva.",
+    id: "u2l1", title: "Zayin & Tet", icon: "ז", newLetters: ["zayin", "tet"], newVowels: [] },
+  { unit: 2, id: "u2l2", title: "Het & Samekh", icon: "ח", newLetters: ["het", "samekh"], newVowels: [] },
+  { unit: 2, id: "u2l3", title: "Ayin & Fe", icon: "ע", newLetters: ["ayin", "fe"], newVowels: [] },
+  { unit: 2, id: "u2l4", title: "Tsadi & Qof", icon: "צ", newLetters: ["tsadi", "qof"], newVowels: [] },
+  { unit: 2, id: "u2l5", title: "Sin & the Shva", icon: "שׂ", newLetters: ["sin"], newVowels: ["shva"] },
+  { unit: 2, id: "u2l6", title: "Checkpoint", icon: "★", type: "checkpoint" },
+
+  { unit: 3, unitTitle: "Special Marks", unitDesc: "The dagesh, final letters, and reduced vowels.",
+    id: "u3l1", title: "The Dagesh: B & K", icon: "בּ", newLetters: ["bet", "kaf"], newVowels: [], special: "dagesh1" },
+  { unit: 3, id: "u3l2", title: "The Dagesh: P", icon: "פּ", newLetters: ["pe"], newVowels: [], special: "dagesh2" },
+  { unit: 3, id: "u3l3", title: "Final Letters", icon: "ך", newLetters: ["khafSofit", "memSofit", "nunSofit", "feSofit", "tsadiSofit"], newVowels: [], special: "finals" },
+  { unit: 3, id: "u3l4", title: "Silent or Not? The Shva Rule", icon: "שְׁ", newLetters: [], newVowels: [], special: "shvaRule" },
+  { unit: 3, id: "u3l5", title: "Reduced Vowels", icon: "אֲ", newLetters: [], newVowels: ["hatafPatah", "hatafSegol", "hatafQamats"], special: "hataf" },
+  { unit: 3, id: "u3l6", title: "Checkpoint", icon: "★", type: "checkpoint" },
+
+  { unit: 4, unitTitle: "Reading Real Words", unitDesc: "Vowel letters and full words, start to finish.",
+    id: "u4l1", title: "Vowel Letters", icon: "וֹ", newLetters: [], newVowels: [], special: "vowelLetters" },
+  { unit: 4, id: "u4l2", title: "Everyday Words I", icon: "בית", type: "words", wordListKey: "twoSyl1" },
+  { unit: 4, id: "u4l3", title: "Everyday Words II", icon: "טוב", type: "words", wordListKey: "twoSyl2" },
+  { unit: 4, id: "u4l4", title: "Longer Words", icon: "חתול", type: "words", wordListKey: "threeSyl" },
+  { unit: 4, id: "u4l5", title: "Graduation Challenge", icon: "★", type: "checkpoint", wordListKey: "all" },
+
+  { unit: 5, unitTitle: "Growing Your Vocabulary", unitDesc: "More words, real phrases, and reading Hebrew the way it usually appears — without niqqud at all.",
+    id: "u5l1", title: "Counting in Hebrew", icon: "שש", type: "words2", wordListKey: "numbers" },
+  { unit: 5, id: "u5l2", title: "Family Words", icon: "אח", type: "words2", wordListKey: "family" },
+  { unit: 5, id: "u5l3", title: "Body & Colors", icon: "יד", type: "words2", wordListKey: "body_colors" },
+  { unit: 5, id: "u5l4", title: "Nature & Home", icon: "עץ", type: "words2", wordListKey: "nature" },
+  { unit: 5, id: "u5l5", title: "Reading Phrases", icon: "״", type: "phrases" },
+  { unit: 5, id: "u5l6", title: "The Extra Dagesh", icon: "דּ", type: "special", special: "dageshChazak" },
+  { unit: 5, id: "u5l7", title: "Hebrew Without Niqqud", icon: "אבג", type: "unpointed" },
+  { unit: 5, id: "u5l8", title: "Master Checkpoint", icon: "★", type: "checkpoint", wordListKey: "grand" },
+];
+
+/* ---------------------------------------------------------------------
+   VOCABULARY (verified spellings — see build notes)
+--------------------------------------------------------------------- */
+const WORDS = {
+  twoSyl1: [
+    { hebrew: "שָׁלוֹם", translit: "shalom", syl: "sha-lom", gloss: "hello / peace" },
+    { hebrew: "תּוֹדָה", translit: "todah", syl: "to-dah", gloss: "thank you" },
+    { hebrew: "אַבָּא", translit: "aba", syl: "a-ba", gloss: "dad" },
+    { hebrew: "אִמָּא", translit: "ima", syl: "i-ma", gloss: "mom" },
+    { hebrew: "בַּיִת", translit: "bayit", syl: "ba-yit", gloss: "house" },
+    { hebrew: "יֶלֶד", translit: "yeled", syl: "ye-led", gloss: "boy" },
+    { hebrew: "סֵפֶר", translit: "sefer", syl: "se-fer", gloss: "book" },
+    { hebrew: "כֶּלֶב", translit: "kelev", syl: "ke-lev", gloss: "dog" },
+    { hebrew: "חָלָב", translit: "chalav", syl: "cha-lav", gloss: "milk" },
+    { hebrew: "מַיִם", translit: "mayim", syl: "ma-yim", gloss: "water" },
+  ],
+  twoSyl2: [
+    { hebrew: "גָּדוֹל", translit: "gadol", syl: "ga-dol", gloss: "big" },
+    { hebrew: "קָטָן", translit: "katan", syl: "ka-tan", gloss: "small" },
+    { hebrew: "טוֹב", translit: "tov", syl: "tov", gloss: "good" },
+    { hebrew: "אוֹר", translit: "or", syl: "or", gloss: "light" },
+    { hebrew: "שֶׁמֶשׁ", translit: "shemesh", syl: "she-mesh", gloss: "sun" },
+    { hebrew: "לֶחֶם", translit: "lechem", syl: "le-chem", gloss: "bread" },
+    { hebrew: "בֹּקֶר", translit: "boker", syl: "bo-ker", gloss: "morning" },
+    { hebrew: "עֶרֶב", translit: "erev", syl: "e-rev", gloss: "evening" },
+    { hebrew: "שָׁנָה", translit: "shanah", syl: "sha-nah", gloss: "year" },
+    { hebrew: "לַיְלָה", translit: "layla", syl: "lai-la", gloss: "night" },
+    { hebrew: "גָּמָל", translit: "gamal", syl: "ga-mal", gloss: "camel" },
+    { hebrew: "דֶּלֶת", translit: "delet", syl: "de-let", gloss: "door" },
+    { hebrew: "מֶלֶךְ", translit: "melech", syl: "me-lech", gloss: "king" },
+    { hebrew: "שֶׁלֶג", translit: "sheleg", syl: "she-leg", gloss: "snow" },
+  ],
+  threeSyl: [
+    { hebrew: "מִשְׁפָּחָה", translit: "mishpachah", syl: "mish-pa-chah", gloss: "family" },
+    { hebrew: "תַּפּוּחַ", translit: "tapuach", syl: "ta-pu-ach", gloss: "apple" },
+    { hebrew: "שֻׁלְחָן", translit: "shulchan", syl: "shul-chan", gloss: "table" },
+    { hebrew: "חָתוּל", translit: "chatul", syl: "cha-tul", gloss: "cat" },
+    { hebrew: "פָּרָה", translit: "parah", syl: "pa-rah", gloss: "cow" },
+    { hebrew: "סַבָּא", translit: "saba", syl: "sa-ba", gloss: "grandpa" },
+    { hebrew: "סָבְתָא", translit: "savta", syl: "sav-ta", gloss: "grandma" },
+    { hebrew: "חֲבֵרָה", translit: "chaverah", syl: "cha-ve-rah", gloss: "friend (f.)" },
+    { hebrew: "יְלָדִים", translit: "yeladim", syl: "ye-la-dim", gloss: "children" },
+    { hebrew: "יַלְדָּה", translit: "yalda", syl: "yal-dah", gloss: "girl" },
+  ],
+};
+WORDS.all = [...WORDS.twoSyl1, ...WORDS.twoSyl2, ...WORDS.threeSyl];
+
+/* ---------------------------------------------------------------------
+   VOCABULARY EXPANSION PACK (Unit 5) — verified via search (numbers,
+   body parts, "todah raba") or high-confidence derivation from the
+   already-verified base vocabulary above.
+--------------------------------------------------------------------- */
+const WORDS2 = {
+  numbers: [
+    { hebrew: "אַחַת", translit: "achat", syl: "a-chat", gloss: "one" },
+    { hebrew: "שְׁתַּיִם", translit: "shtayim", syl: "shta-yim", gloss: "two" },
+    { hebrew: "שָׁלוֹשׁ", translit: "shalosh", syl: "sha-losh", gloss: "three" },
+    { hebrew: "אַרְבַּע", translit: "arba", syl: "ar-ba", gloss: "four" },
+    { hebrew: "חָמֵשׁ", translit: "chamesh", syl: "cha-mesh", gloss: "five" },
+    { hebrew: "שֵׁשׁ", translit: "shesh", syl: "shesh", gloss: "six" },
+    { hebrew: "שֶׁבַע", translit: "sheva", syl: "she-va", gloss: "seven" },
+    { hebrew: "שְׁמוֹנֶה", translit: "shmoneh", syl: "shmo-neh", gloss: "eight" },
+    { hebrew: "תֵּשַׁע", translit: "tesha", syl: "te-sha", gloss: "nine" },
+    { hebrew: "עֶשֶׂר", translit: "eser", syl: "e-ser", gloss: "ten" },
+  ],
+  body: [
+    { hebrew: "יָד", translit: "yad", syl: "yad", gloss: "hand" },
+    { hebrew: "רֹאשׁ", translit: "rosh", syl: "rosh", gloss: "head" },
+    { hebrew: "אֹזֶן", translit: "ozen", syl: "o-zen", gloss: "ear" },
+    { hebrew: "פֶּה", translit: "peh", syl: "peh", gloss: "mouth" },
+    { hebrew: "רֶגֶל", translit: "regel", syl: "re-gel", gloss: "leg" },
+    { hebrew: "כָּתֵף", translit: "katef", syl: "ka-tef", gloss: "shoulder" },
+    { hebrew: "בֶּטֶן", translit: "beten", syl: "be-ten", gloss: "belly" },
+    { hebrew: "שֵׁן", translit: "shen", syl: "shen", gloss: "tooth" },
+  ],
+  family: [
+    { hebrew: "אָח", translit: "ach", syl: "ach", gloss: "brother" },
+    { hebrew: "אָחוֹת", translit: "achot", syl: "a-chot", gloss: "sister" },
+    { hebrew: "בֵּן", translit: "ben", syl: "ben", gloss: "son" },
+    { hebrew: "בַּת", translit: "bat", syl: "bat", gloss: "daughter" },
+    { hebrew: "חָבֵר", translit: "chaver", syl: "cha-ver", gloss: "friend (m.)" },
+    { hebrew: "מוֹרֶה", translit: "moreh", syl: "mo-reh", gloss: "teacher (m.)" },
+    { hebrew: "מוֹרָה", translit: "morah", syl: "mo-rah", gloss: "teacher (f.)" },
+  ],
+  nature: [
+    { hebrew: "הַר", translit: "har", syl: "har", gloss: "mountain" },
+    { hebrew: "כּוֹכָב", translit: "kochav", syl: "ko-chav", gloss: "star" },
+    { hebrew: "חַלּוֹן", translit: "chalon", syl: "cha-lon", gloss: "window" },
+    { hebrew: "עֵץ", translit: "ets", syl: "ets", gloss: "tree" },
+    { hebrew: "פֶּרַח", translit: "perach", syl: "pe-rach", gloss: "flower" },
+    { hebrew: "דָּג", translit: "dag", syl: "dag", gloss: "fish" },
+    { hebrew: "צִפּוֹר", translit: "tsipor", syl: "tsi-por", gloss: "bird" },
+    { hebrew: "כִּסֵּא", translit: "kise", syl: "ki-se", gloss: "chair" },
+    { hebrew: "כֶּסֶף", translit: "kesef", syl: "ke-sef", gloss: "money" },
+  ],
+  colors: [
+    { hebrew: "אָדֹם", translit: "adom", syl: "a-dom", gloss: "red" },
+    { hebrew: "כָּחֹל", translit: "kachol", syl: "ka-chol", gloss: "blue" },
+    { hebrew: "יָרֹק", translit: "yarok", syl: "ya-rok", gloss: "green" },
+    { hebrew: "צָהֹב", translit: "tsahov", syl: "tsa-hov", gloss: "yellow" },
+    { hebrew: "לָבָן", translit: "lavan", syl: "la-van", gloss: "white" },
+    { hebrew: "שָׁחֹר", translit: "shachor", syl: "sha-chor", gloss: "black" },
+  ],
+};
+WORDS2.all = [...WORDS2.numbers, ...WORDS2.body, ...WORDS2.family, ...WORDS2.nature, ...WORDS2.colors];
+
+const READ_PHRASES = [
+  { hebrew: "בֹּקֶר טוֹב", translit: "boker tov", syl: "bo-ker tov", gloss: "good morning" },
+  { hebrew: "לַיְלָה טוֹב", translit: "laila tov", syl: "lai-la tov", gloss: "good night" },
+  { hebrew: "תּוֹדָה רַבָּה", translit: "todah raba", syl: "to-dah ra-bah", gloss: "thank you very much" },
+  { hebrew: "בַּיִת גָּדוֹל", translit: "bayit gadol", syl: "ba-yit ga-dol", gloss: "a big house" },
+  { hebrew: "בַּיִת קָטָן", translit: "bayit katan", syl: "ba-yit ka-tan", gloss: "a small house" },
+  { hebrew: "יֶלֶד טוֹב", translit: "yeled tov", syl: "ye-led tov", gloss: "a good boy" },
+  { hebrew: "כֶּלֶב קָטָן", translit: "kelev katan", syl: "ke-lev ka-tan", gloss: "a small dog" },
+  { hebrew: "כֶּלֶב גָּדוֹל", translit: "kelev gadol", syl: "ke-lev ga-dol", gloss: "a big dog" },
+  { hebrew: "סֵפֶר טוֹב", translit: "sefer tov", syl: "se-fer tov", gloss: "a good book" },
+  { hebrew: "מֶלֶךְ גָּדוֹל", translit: "melech gadol", syl: "me-lech ga-dol", gloss: "a great king" },
+  { hebrew: "חָתוּל קָטָן", translit: "chatul katan", syl: "cha-tul ka-tan", gloss: "a small cat" },
+  { hebrew: "שָׁלוֹם חָבֵר", translit: "shalom chaver", syl: "sha-lom cha-ver", gloss: "hello, friend" },
+];
+
+// Ktiv male (modern unpointed) forms for the "reading without niqqud" lesson.
+// Some words are identical minus the dots; others gain a vowel letter — that
+// contrast is the whole point of the lesson.
+const UNPOINTED_PAIRS = [
+  { pointed: WORDS.twoSyl1[0], unpointed: "שלום", changed: false },
+  { pointed: WORDS.twoSyl1[4], unpointed: "בית", changed: false },
+  { pointed: WORDS.twoSyl2[2], unpointed: "טוב", changed: false },
+  { pointed: WORDS.twoSyl1[6], unpointed: "ספר", changed: false },
+  { pointed: WORDS.twoSyl2[6], unpointed: "בוקר", changed: true },
+  { pointed: WORDS.threeSyl[2], unpointed: "שולחן", changed: true },
+];
+
+/* ---------------------------------------------------------------------
+   SPECIAL-TOPIC TEACHING CONTENT
+--------------------------------------------------------------------- */
+const SPECIAL_CONTENT = {
+  dagesh1: [
+    { type: "intro", title: "Meet the Dagesh", body: "A dagesh is a small dot placed INSIDE a letter. Most letters ignore it. But three letters change their entire sound when they get one." },
+    { type: "intro", title: "Vet becomes Bet", body: "You already know ב makes a “v” sound. Add a dagesh and it hardens to “b”.", example: { hebrew: syl("bet", null).hebrew, translit: "b", compare: { hebrew: syl("vet", null).hebrew, translit: "v" } } },
+    { type: "intro", title: "Khaf becomes Kaf", body: "The same thing happens to כ — a breathy “kh” hardens into a crisp “k”.", example: { hebrew: syl("kaf", null).hebrew, translit: "k", compare: { hebrew: syl("khaf", null).hebrew, translit: "kh" } } },
+  ],
+  dagesh2: [
+    { type: "intro", title: "Fe becomes Pe", body: "The last of the three: an “f” sound hardens into a “p” when פ gets a dagesh.", example: { hebrew: syl("pe", null).hebrew, translit: "p", compare: { hebrew: syl("fe", null).hebrew, translit: "f" } } },
+    { type: "intro", title: "A dagesh, elsewhere", body: "You may spot a dagesh dot inside other letters too. In modern Hebrew that almost never changes the sound — it's a leftover of how the letter was pronounced long ago. Only Bet, Khaf, and Fe truly change." },
+  ],
+  finals: [
+    { type: "intro", title: "A different shape at the end", body: "Five letters put on a different costume when they land at the end of a word. Same sound, different shape — nothing new to learn but the look." },
+    { type: "finalsShowcase", pairs: [
+      { reg: LETTERS.khaf, fin: LETTERS.khafSofit },
+      { reg: LETTERS.mem, fin: LETTERS.memSofit },
+      { reg: LETTERS.nun, fin: LETTERS.nunSofit },
+      { reg: LETTERS.fe, fin: LETTERS.feSofit },
+      { reg: LETTERS.tsadi, fin: LETTERS.tsadiSofit },
+    ] },
+  ],
+  shvaRule: [
+    { type: "intro", title: "Recap: the Shva", body: "The two vertical dots of a shva usually mean “no vowel here” — just move to the next letter." },
+    { type: "intro", title: "…except at the start", body: "A shva under the very FIRST letter of a word is usually vocal — a light, quick “eh”. A shva anywhere else is usually silent. That's the rule Hebrew readers lean on 90% of the time." },
+    { type: "intro", title: "Compare", body: "יְלָדִים starts with a vocal shva: “ye-la-dim”. מַלְכָּה has a shva in the middle — silent, just closing the syllable: “mal-kah”.", example: { hebrew: "יְלָדִים", translit: "ye-la-dim" } },
+  ],
+  hataf: [
+    { type: "intro", title: "Reduced vowels", body: "Four letters — א ה ח ע — are called “gutturals”. They find a plain Shva awkward, so instead they take a lighter version of a full vowel: a Hataf." },
+    { type: "intro", title: "Hataf Patach & Hataf Segol", body: "Quick, light versions of “ah” and “eh”. You'll see them constantly under Alef, He, Het, and Ayin.", example: { hebrew: syl("ayin", "hatafPatah").hebrew, translit: "a (quick)" } },
+    { type: "intro", title: "Hataf Qamats — the surprise", body: "This one does NOT rhyme with regular Qamats. It's a quick “oh” sound instead.", example: { hebrew: syl("alef", "hatafQamats").hebrew, translit: "o (quick)" } },
+  ],
+  vowelLetters: [
+    { type: "intro", title: "Vowels made of whole letters", body: "So far every vowel has been a small mark. But Vav and Yod moonlight as vowels too, spelling out “oh”, “oo” and long “ee” using a full letter." },
+    { type: "intro", title: "Vav for “oh”", body: "A Vav topped with a Holam dot spells a long “oh” — the most common way “oh” is spelled in real words, like שָׁלוֹם.", example: { hebrew: holamMale(LETTERS.lamed.char), translit: "lo" } },
+    { type: "intro", title: "Vav for “oo”", body: "A Vav with a dot in its belly (Shuruk) spells “oo”.", example: { hebrew: syl("lamed", "shuruk").hebrew, translit: "lu" } },
+    { type: "intro", title: "Yod for a long “ee”", body: "A Hiriq followed by a Yod stretches the “ee” sound out — common at the end of words like לִי (“li”, meaning “to me” / “mine”).", example: { hebrew: "לִי", translit: "li" } },
+  ],
+};
+
+SPECIAL_CONTENT.dageshChazak = [
+  { type: "intro", title: "One More Dagesh Trick", body: "You know a dagesh can turn Vet into Bet. But dagesh dots show up in OTHER letters too — and there they do nothing to the sound. Just extra ink to ignore." },
+  { type: "intro", title: "Why does it happen?", body: "It often appears when a little word like הַ (“the”) glues onto the front of a word — it can double the next letter. Long ago that doubling was pronounced; today you just read straight through it." },
+  { type: "intro", title: "See it in action", body: "שֻׁלְחָן (shulchan, “table”) has no dagesh. Add “the” and the Shin picks one up — but the word still says “ha-shulchan”, not anything harder.", example: { hebrew: "הַשֻּׁלְחָן", translit: "ha-shulchan", compare: { hebrew: "שֻׁלְחָן", translit: "shulchan" } } },
+];
+
+SPECIAL_CONTENT.unpointed = [
+  { type: "intro", title: "A Secret About Niqqud", body: "Here is the twist: almost NO everyday Hebrew has niqqud. Newspapers, novels, street signs, text messages — all written with bare letters. Niqqud is mostly for children’s books, poetry, prayer books, and dictionaries." },
+  { type: "intro", title: "So how do people read it?", body: "The same way you read “Wed” and know it means Wednesday: familiarity and context. And Hebrew has a trick — it often adds extra Vav and Yod letters to unpointed words to hint at the missing vowels." },
+  { type: "intro", title: "Sometimes nothing changes", body: "Plenty of words look exactly the same, just without the marks.", example: { hebrew: "שלום", translit: "shalom", compare: { hebrew: "שָׁלוֹם", translit: "(pointed)" } } },
+  { type: "intro", title: "Sometimes a letter sneaks in", body: "בֹּקֶר (boker) has no Vav when pointed. Unpointed, Hebrew adds one so the “o” doesn’t get lost.", example: { hebrew: "בוקר", translit: "boker", compare: { hebrew: "בֹּקֶר", translit: "(pointed)" } } },
+];
+
+/* ---- Confusion groups: make distractors target real mix-ups, not noise ---- */
+const CONFUSION_GROUPS = [
+  ["qamats", "patah"], ["tsere", "segol"], ["qubuts", "shuruk"],
+  ["tet", "tav"], ["samekh", "sin"], ["kaf", "qof"], ["alef", "ayin"],
+  ["dalet", "resh"], ["he", "het"], ["gimel", "nun"], ["vet", "khaf"],
+  ["bet", "kaf"], ["vav", "zayin"], ["hatafPatah", "patah"], ["hatafSegol", "segol"],
+];
+
+/* =====================================================================
    HELPERS
    ===================================================================== */
 const $ = (s, r = document) => r.querySelector(s);
@@ -722,6 +1152,11 @@ const ICONS = {
   check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
   sort: '<path d="M4 7h10M4 12h7M4 17h4M17 6v12M14 15l3 3 3-3"/>',
   cards: '<rect x="4" y="7.5" width="13" height="12" rx="2"/><path d="M8 4.5h10a2 2 0 012 2V16"/>',
+  bolt: '<path d="M13 3L5 13.5h6L10 21l9-11h-6.5L13 3z"/>',
+  target: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1" fill="currentColor"/>',
+  grid: '<rect x="4" y="4" width="6.5" height="6.5" rx="1.2"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.2"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.2"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.2"/>',
+  chart: '<path d="M5 20V11M12 20V5M19 20v-6M3.5 20h17"/>',
+  star: '<path d="M12 3.6l2.5 5.3 5.8.8-4.2 4 1 5.7-5.1-2.8-5.1 2.8 1-5.7-4.2-4 5.8-.8z" fill="currentColor"/>',
   back3: '<path d="M12 5a7.5 7.5 0 11-7.2 5.4"/><path d="M12.5 2L9 5l3.5 3"/><text x="12" y="15.8" text-anchor="middle" font-size="8" font-weight="700" fill="currentColor" stroke="none" font-family="sans-serif">3</text>',
   fwd3: '<path d="M12 5a7.5 7.5 0 107.2 5.4"/><path d="M11.5 2L15 5l-3.5 3"/><text x="12" y="15.8" text-anchor="middle" font-size="8" font-weight="700" fill="currentColor" stroke="none" font-family="sans-serif">3</text>',
 };
@@ -836,6 +1271,8 @@ const LEX = new Map();
 function lexAdd(tr, he) { const k = normTr(tr); if (!k || !he) return; const a = LEX.get(k) || []; if (!a.includes(he)) a.push(he); LEX.set(k, a); }
 LEXICON_EXTRA.split(/[|\n]/).forEach(p => { const [tr, he] = p.trim().split(/\s+/); if (tr && he) lexAdd(tr, he); });
 VARIANTS.forEach(v => { const t = stripPunct(v.tr).split(' '); if (t.length === v.words.length) t.forEach((w, i) => lexAdd(w, v.words[i])); });
+// the reading course's vocabulary feeds the same helper
+[...WORDS.all, ...WORDS2.all, ...READ_PHRASES].forEach(w => { const t = w.translit.split(' '), hw = w.hebrew.split(' '); if (t.length === hw.length) t.forEach((x, i) => lexAdd(x, hw[i])); });
 
 const FINALS = { 'כ': 'ך', 'מ': 'ם', 'נ': 'ן', 'פ': 'ף', 'צ': 'ץ' };
 /** Rule-based guess: latin transliteration → likely unpointed Hebrew spellings (best first). */
@@ -1488,7 +1925,7 @@ function startReview(scope) {
   const pool = RV.scope === 'due' ? due : cur.cards.slice();
   // weakest boxes first, shuffled inside each box
   RV.queue = shuffle(pool.slice()).sort((a, b) => (a.box || 0) - (b.box || 0));
-  RV.total = RV.queue.length; RV.done = 0; RV.missed = new Set(); RV.revealed = false;
+  RV.total = RV.queue.length; RV.done = 0; RV.missed = new Set(); RV.revealed = false; RV.rewarded = false;
   $('#rv-back').href = '#/listen/' + cur.lesson.id;
   $$('#rv-mode button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.m === RV.mode)));
   renderReview(true);
@@ -1508,6 +1945,7 @@ function renderReview(auto) {
     audio.pause();
     $('#rv-count').textContent = `${RV.total} / ${RV.total}`;
     const first = RV.total - RV.missed.size, later = cur.cards.length - RV.total;
+    if (RV.total && !RV.rewarded) { RV.rewarded = true; addMerits(first); markActive(); }
     stage.replaceChildren(
       h('div', { class: 'rv-card' },
         h('div', { class: 'rv-done he', lang: 'he', text: 'כָּל הַכָּבוֹד' }),
@@ -1624,6 +2062,517 @@ async function importCards(file) {
 }
 
 /* =====================================================================
+   READ — exercise generator (ported from Nekudot)
+   ===================================================================== */
+const shuffled = a => shuffle(a.slice());
+const pickN = (arr, n) => shuffled(arr).slice(0, n);
+function uniqueBy(arr, keyFn) {
+  const seen = new Set(), out = [];
+  for (const x of arr) { const k = keyFn(x); if (!seen.has(k)) { seen.add(k); out.push(x); } }
+  return out;
+}
+function allCombos(letterIds, vowelIds) {
+  const out = [];
+  letterIds.forEach(lid => vowelIds.forEach(vid => { if (validCombo(lid, vid)) out.push(Object.assign(syl(lid, vid), { letterId: lid, vowelId: vid })); }));
+  return out;
+}
+function poolUpTo(lessonId, includeSelf = true) {
+  const idx = CURRICULUM.findIndex(l => l.id === lessonId), end = includeSelf ? idx : idx - 1;
+  const letters = [], vowels = [];
+  for (let i = 0; i <= end; i++) { letters.push(...(CURRICULUM[i].newLetters || [])); vowels.push(...(CURRICULUM[i].newVowels || [])); }
+  return { letters, vowels };
+}
+
+/* distractors target real mix-ups (look-alikes and sound-alikes), not noise */
+const CONFUSION_MAP = (() => {
+  const map = {};
+  CONFUSION_GROUPS.forEach(g => g.forEach(id => { map[id] = (map[id] || []).concat(g.filter(o => o !== id)); }));
+  return map;
+})();
+function distractorSyllables(correct, letterPool, vowelPool, count) {
+  const results = [], seen = new Set([correct.translit]);
+  const tryAdd = (lid, vid) => {
+    if (results.length >= count || !validCombo(lid, vid)) return;
+    const cand = Object.assign(syl(lid, vid), { letterId: lid, vowelId: vid });
+    if (seen.has(cand.translit)) return;
+    seen.add(cand.translit); results.push(cand);
+  };
+  (CONFUSION_MAP[correct.vowelId] || []).forEach(vid => { if (vowelPool.includes(vid)) tryAdd(correct.letterId, vid); });
+  (CONFUSION_MAP[correct.letterId] || []).forEach(lid => { if (letterPool.includes(lid)) tryAdd(lid, correct.vowelId); });
+  for (const c of shuffled(allCombos(letterPool, vowelPool))) { if (results.length >= count) break; tryAdd(c.letterId, c.vowelId); }
+  return results.slice(0, count);
+}
+function makeReadChoose(c, letterPool, vowelPool) {
+  return { type: 'readChoose', hebrew: c.hebrew, correct: c.translit, meta: { letterId: c.letterId, vowelId: c.vowelId },
+    options: shuffle([c.translit, ...distractorSyllables(c, letterPool, vowelPool, 3).map(d => d.translit)]) };
+}
+function makeSoundChoose(c, letterPool, vowelPool) {
+  return { type: 'soundChoose', prompt: c.translit, correct: c.hebrew, meta: { letterId: c.letterId, vowelId: c.vowelId },
+    options: shuffle([c.hebrew, ...distractorSyllables(c, letterPool, vowelPool, 3).map(d => d.hebrew)]) };
+}
+function makeTrueFalse(c, letterPool, vowelPool) {
+  const wrong = distractorSyllables(c, letterPool, vowelPool, 1)[0];
+  const isTrue = Math.random() < 0.5 || !wrong;
+  return { type: 'trueFalse', hebrew: c.hebrew, claim: isTrue ? c.translit : wrong.translit, correct: isTrue, meta: { letterId: c.letterId, vowelId: c.vowelId } };
+}
+function makeMatch(items) {
+  const pairs = uniqueBy(uniqueBy(items, i => i.translit), i => i.hebrew).slice(0, 6);
+  return pairs.length >= 3 ? { type: 'match', pairs } : null;
+}
+
+/* weighted picking: unseen and often-missed items come up more */
+function itemWeight(key, stats) {
+  const s = stats && stats[key];
+  return s && s.seen ? 1 + 2 * (1 - s.correct / s.seen) : 1;
+}
+function weightedPickN(items, n, weightFn) {
+  const pool = items.map(it => ({ it, w: weightFn(it) })), out = [];
+  for (let k = 0; k < n && pool.length; k++) {
+    let r = Math.random() * pool.reduce((s, p) => s + p.w, 0), idx = 0;
+    for (; idx < pool.length; idx++) { r -= pool[idx].w; if (r <= 0) break; }
+    idx = Math.min(idx, pool.length - 1);
+    out.push(pool[idx].it); pool.splice(idx, 1);
+  }
+  return out;
+}
+function withReviewUpdate(stats, meta, ok) {
+  const next = Object.assign({}, stats), keys = [];
+  if (meta.letterId) keys.push('letter:' + meta.letterId);
+  if (meta.vowelId) keys.push('vowel:' + meta.vowelId);
+  if (meta.wordKey) keys.push('word:' + meta.wordKey);
+  keys.forEach(k => { const c = next[k] || { seen: 0, correct: 0 }; next[k] = { seen: c.seen + 1, correct: c.correct + (ok ? 1 : 0) }; });
+  return next;
+}
+
+function buildLessonExercises(lessonId) {
+  const lesson = CURRICULUM.find(l => l.id === lessonId);
+  const prior = poolUpTo(lessonId, false), full = poolUpTo(lessonId, true);
+  const newLetters = lesson.newLetters || [], newVowels = lesson.newVowels || [];
+  const vowelPool = full.vowels.length ? full.vowels : ['qamats'];
+  const ex = [];
+  if (lesson.type === 'checkpoint' && !lesson.wordListKey) {
+    const combos = uniqueBy(allCombos(full.letters, vowelPool), c => c.translit);
+    pickN(combos, 14).forEach((c, i) => {
+      ex.push(i % 5 === 4 ? makeTrueFalse(c, full.letters, vowelPool) : i % 4 === 3 ? makeSoundChoose(c, full.letters, vowelPool) : makeReadChoose(c, full.letters, vowelPool));
+    });
+    ex.push(makeMatch(pickN(combos, 6)));
+    return ex.filter(Boolean);
+  }
+  newLetters.forEach(id => ex.push({ type: 'learn', kind: 'letter', item: LETTERS[id] }));
+  newVowels.forEach(id => ex.push({ type: 'learn', kind: 'vowel', item: VOWELS[id] }));
+  newLetters.forEach(lid => pickN(uniqueBy(allCombos([lid], vowelPool), c => c.translit), 2).forEach(c => ex.push(makeReadChoose(c, full.letters, vowelPool))));
+  newVowels.forEach(vid => pickN(uniqueBy(allCombos(full.letters, [vid]), c => c.translit), 2).forEach(c => ex.push(makeReadChoose(c, full.letters, vowelPool))));
+  pickN(uniqueBy(allCombos(newLetters.length ? newLetters : full.letters, vowelPool), c => c.translit), 2).forEach(c => ex.push(makeSoundChoose(c, full.letters, vowelPool)));
+  pickN(uniqueBy(allCombos(full.letters, vowelPool), c => c.translit), 4).forEach((c, i) => ex.push(i % 2 === 0 ? makeReadChoose(c, full.letters, vowelPool) : makeTrueFalse(c, full.letters, vowelPool)));
+  ex.push(makeMatch(pickN(uniqueBy(allCombos([...newLetters, ...pickN(prior.letters, 2)], vowelPool), c => c.translit), 6)));
+  return (lesson.special && SPECIAL_CONTENT[lesson.special] ? SPECIAL_CONTENT[lesson.special].concat(ex) : ex).filter(Boolean);
+}
+function makeWordReadChoose(word, wordPool, gloss) {
+  const others = uniqueBy(wordPool, w => w.translit).filter(w => w.translit !== word.translit);
+  return { type: 'readChoose', hebrew: word.hebrew, correct: word.translit, gloss: gloss || word.gloss, isWord: true, say: word.say || word.hebrew, meta: { wordKey: word.translit },
+    options: shuffle([word.translit, ...pickN(others, 3).map(w => w.translit)]) };
+}
+function buildWordLessonExercises(words, bank) {
+  const ex = words.map(w => ({ type: 'wordIntro', word: w }));
+  words.forEach(w => ex.push(makeWordReadChoose(w, bank)));
+  pickN(words, 4).forEach(w => ex.push(makeWordReadChoose(w, bank)));
+  ex.push(makeMatch(pickN(words, 6)));
+  return ex.filter(Boolean);
+}
+function unpointedExercises() {
+  const ex = SPECIAL_CONTENT.unpointed.slice();
+  UNPOINTED_PAIRS.forEach(p => ex.push({ type: 'wordIntro', word: p.pointed }));
+  const bare = UNPOINTED_PAIRS.map(p => ({ hebrew: p.unpointed, translit: p.pointed.translit, say: p.pointed.hebrew }));
+  bare.forEach(w => ex.push(makeWordReadChoose(w, bare, '(written without niqqud)')));
+  ex.push(makeMatch(bare));
+  return ex.filter(Boolean);
+}
+const ALL_READ_WORDS = WORDS.all.concat(WORDS2.all);
+function checkpointSyllables(n) { return buildLessonExercises('u3l6').filter(e => e.type !== 'match').slice(0, n); }
+function lessonExerciseSet(lessonId) {
+  const lesson = CURRICULUM.find(l => l.id === lessonId);
+  if (lesson.id === 'u4l5') {
+    return shuffle([...pickN(WORDS.all, 12).map(w => makeWordReadChoose(w, WORDS.all)), ...checkpointSyllables(8)]).concat(makeMatch(pickN(WORDS.all, 6))).filter(Boolean);
+  }
+  if (lesson.id === 'u5l8') {
+    return shuffle([...pickN(ALL_READ_WORDS, 10).map(w => makeWordReadChoose(w, ALL_READ_WORDS)), ...pickN(READ_PHRASES, 4).map(p => makeWordReadChoose(p, READ_PHRASES)), ...checkpointSyllables(6)])
+      .concat(makeMatch(pickN(ALL_READ_WORDS, 6))).filter(Boolean);
+  }
+  if (lesson.type === 'words') return buildWordLessonExercises(WORDS[lesson.wordListKey], WORDS.all);
+  if (lesson.type === 'words2') return buildWordLessonExercises(lesson.wordListKey === 'body_colors' ? WORDS2.body.concat(WORDS2.colors) : WORDS2[lesson.wordListKey], WORDS2.all);
+  if (lesson.type === 'phrases') return buildWordLessonExercises(READ_PHRASES, READ_PHRASES);
+  if (lesson.type === 'unpointed') return unpointedExercises();
+  return buildLessonExercises(lessonId);
+}
+/* everything unlocked so far, as letter / vowel pools plus the word bank once words begin */
+function unlockedPools(p) {
+  const last = p.completed.length ? p.completed[p.completed.length - 1] : CURRICULUM[0].id;
+  const pool = poolUpTo(CURRICULUM[Math.max(0, CURRICULUM.findIndex(l => l.id === last))].id, true);
+  return {
+    letters: pool.letters.length ? pool.letters : ['alef', 'vet', 'mem'],
+    vowels: pool.vowels.length ? pool.vowels : ['qamats', 'patah'],
+    words: p.completed.some(id => /^u[45]/.test(id)) ? ALL_READ_WORDS : [],
+  };
+}
+function buildWeakSpotSession(p) {
+  const { letters, vowels, words } = unlockedPools(p), stats = p.reviewStats;
+  const combos = uniqueBy(allCombos(letters, vowels), c => c.translit);
+  const ex = weightedPickN(combos, 10, c => Math.max(itemWeight('letter:' + c.letterId, stats), itemWeight('vowel:' + c.vowelId, stats)))
+    .map((c, i) => i % 3 === 2 ? makeTrueFalse(c, letters, vowels) : i % 3 === 1 ? makeSoundChoose(c, letters, vowels) : makeReadChoose(c, letters, vowels));
+  weightedPickN(words, 6, w => itemWeight('word:' + w.translit, stats)).forEach(w => ex.push(makeWordReadChoose(w, words)));
+  return shuffle(ex).concat(makeMatch(pickN(combos, 6))).filter(Boolean);
+}
+function buildFluencySession(p) {
+  const { letters, vowels, words } = unlockedPools(p);
+  const queue = uniqueBy(allCombos(letters, vowels), c => c.translit).map(c => ({ hebrew: c.hebrew, correct: c.translit,
+    options: shuffle([c.translit, ...distractorSyllables(c, letters, vowels, 2).map(d => d.translit)]) }));
+  words.forEach(w => queue.push({ hebrew: w.hebrew, correct: w.translit, options: shuffle([w.translit, ...pickN(words.filter(x => x.translit !== w.translit), 2).map(o => o.translit)]) }));
+  return shuffle(queue);
+}
+
+/* =====================================================================
+   READ — progress (streak and merits are shared by the whole app)
+   ===================================================================== */
+const RD = { p: null, run: null, flu: null, timer: 0 };
+const rRoot = $('#read-root');
+const dayKey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const rdFresh = () => ({ completed: [], xp: 0, streak: 0, bestStreak: 0, lastActiveDate: null, reviewStats: {}, fluencyBest: 0 });
+function rdLoad() {
+  let p = LS.get('read', null);
+  if (!p) {                                                    // carry over progress from a standalone Nekudot on the same site
+    try { p = JSON.parse(localStorage.getItem('nekudot-progress')); } catch (e) { p = null; }
+    if (p && p.settings && p.settings.textScale && LS.get('hs', null) == null) LS.set('hs', p.settings.textScale);
+  }
+  p = Object.assign(rdFresh(), p && typeof p === 'object' ? p : {});
+  p.completed = (Array.isArray(p.completed) ? p.completed : []).filter(id => CURRICULUM.some(l => l.id === id));
+  if (!p.reviewStats || typeof p.reviewStats !== 'object') p.reviewStats = {};
+  delete p.settings;
+  return p;
+}
+RD.p = rdLoad();
+const rdSave = () => LS.set('read', RD.p);
+function markActive() {
+  const p = RD.p, today = dayKey();
+  if (p.lastActiveDate !== today) {
+    p.streak = p.lastActiveDate === dayKey(new Date(Date.now() - DAY)) ? (p.streak || 0) + 1 : 1;
+    p.bestStreak = Math.max(p.bestStreak || 0, p.streak);
+    p.lastActiveDate = today;
+  }
+  rdSave();
+}
+const liveStreak = () => (RD.p.lastActiveDate === dayKey() || RD.p.lastActiveDate === dayKey(new Date(Date.now() - DAY))) ? RD.p.streak || 0 : 0;
+function addMerits(n) { RD.p.xp = (RD.p.xp || 0) + n; rdSave(); }
+function lessonStatus(lessonId) {
+  if (RD.p.completed.includes(lessonId)) return 'completed';
+  const firstOpen = CURRICULUM.findIndex(l => !RD.p.completed.includes(l.id));
+  return CURRICULUM.findIndex(l => l.id === lessonId) === firstOpen ? 'current' : 'locked';
+}
+function applyHs() { root.style.setProperty('--hs', String(LS.get('hs', 1))); }
+function hebrewSizeControl(rerender) {
+  const now = LS.get('hs', 1);
+  return h('div', { class: 'sizes', role: 'group', 'aria-label': 'Hebrew text size' }, [[0.85, 'Small', 17], [1, 'Medium', 22], [1.2, 'Large', 28]].map(([v, name, px]) =>
+    h('button', { class: 'he', lang: 'he', 'aria-pressed': String(now === v), 'aria-label': name + ' Hebrew text', style: `font-size:${px}px`, text: 'א',
+      onclick: () => { LS.set('hs', v); applyHs(); rerender(); } })));
+}
+const sayBtn = text => h('button', { class: 'icon-btn speak', type: 'button', 'aria-label': 'Hear it in Hebrew', onclick: e => { e.stopPropagation(); speak(text); } }, icon('sound'));
+const sealMark = iconText => iconText === '★' ? icon('star') : h('span', { class: 'he', lang: 'he', text: iconText });
+
+/* =====================================================================
+   READ — screens
+   ===================================================================== */
+function rdStop() { clearInterval(RD.timer); RD.timer = 0; RD.run = null; RD.flu = null; }
+function renderRead(a) {
+  rdStop();
+  window.scrollTo(0, 0);
+  if (!a) return renderReadHome();
+  if (a === 'alphabet') return renderAlphabet();
+  if (a === 'record') return renderRecord();
+  if (a === 'fluency') { RD.flu = { phase: 'intro' }; return renderFluency(); }
+  if (a === 'practice') return rdStart('practice');
+  if (!CURRICULUM.some(l => l.id === a)) { location.replace('#/read'); return; }
+  if (lessonStatus(a) === 'locked') { toast('That lesson is still sealed — finish the one before it first'); location.replace('#/read'); return; }
+  rdStart(a);
+}
+
+function renderReadHome() {
+  const p = RD.p, done = p.completed.length, total = CURRICULUM.length;
+  const next = CURRICULUM.find(l => !p.completed.includes(l.id));
+  const stat = (v, label) => h('div', null, h('b', { text: String(v) }), h('small', { text: label }));
+  const quick = (href, ic, title, sub) => h('a', { href }, h('strong', null, icon(ic), title), h('small', { text: sub }));
+  const LABEL = { current: 'now reading', completed: 'completed', locked: 'sealed' };
+  const seal = l => {
+    const st = lessonStatus(l.id);
+    const kids = [h('span', { class: 'seal' }, st === 'completed' ? icon('check') : sealMark(l.icon)), h('strong', { text: l.title }), h('small', { text: LABEL[st] })];
+    return st === 'locked' ? h('div', { class: 'lz locked', 'aria-label': l.title + ' (sealed)' }, kids) : h('a', { class: 'lz ' + st, href: '#/read/' + l.id }, kids);
+  };
+  mount(rRoot,
+    h('div', { class: 'hero', 'data-glyph': 'א' },
+      h('p', { class: 'eyebrow', text: 'Part one · Reading course' }),
+      h('h1', null, 'Learn to read ', h('span', { class: 'he', lang: 'he', text: 'נְקֻדּוֹת' })),
+      h('p', { class: 'lede', text: `${total} short lessons, from the first letter to reading without niqqud. Finishing one breaks the seal on the next.` })),
+    h('div', { class: 'stats3' }, stat(liveStreak(), liveStreak() === 1 ? 'Day kept' : 'Days kept'), stat(p.xp || 0, 'Merits'), stat(`${done}/${total}`, 'Lessons')),
+    next
+      ? h('a', { class: 'btn primary big wide', id: 'r-continue', href: '#/read/' + next.id }, done ? 'Continue' : 'Start', ' · ', next.title)
+      : h('p', { class: 'note-box', text: 'Every seal is broken. Keep your eye in with a sprint or some weak-spot practice.' }),
+    h('div', { class: 'quick' },
+      quick('#/read/fluency', 'bolt', 'Fluency sprint', '60 seconds, as many as you can'),
+      quick('#/read/practice', 'target', 'Weak spots', 'More of what you miss'),
+      quick('#/read/alphabet', 'grid', 'Alphabet', 'Every letter and vowel point'),
+      quick('#/read/record', 'chart', 'The record', 'Accuracy and letters to review')),
+    [...new Set(CURRICULUM.map(l => l.unit))].map(u => {
+      const ls = CURRICULUM.filter(l => l.unit === u), first = ls[0];
+      return [
+        h('div', { class: 'unit-h' },
+          h('span', { class: 'num he', lang: 'he', text: 'אבגדה'[u - 1] }),
+          h('h2', { text: first.unitTitle }),
+          h('span', { class: 'cnt', text: `${ls.filter(l => p.completed.includes(l.id)).length} / ${ls.length}` }),
+          h('p', { text: first.unitDesc })),
+        h('div', { class: 'seals' }, ls.map(seal)),
+      ];
+    }),
+    h('div', { class: 'sec-h' }, h('h2', { text: 'Settings' }), h('small', { text: 'Hebrew text size applies everywhere' })),
+    h('div', { class: 'd-opts' }, hebrewSizeControl(renderReadHome),
+      h('button', { class: 'btn sm ghost', disabled: !done && !p.xp, text: 'Reset reading progress', onclick: async () => {
+        if (await ask({ title: 'Reset reading progress?', text: 'Every lesson is sealed again and your merits, streak and accuracy record are erased. Your audio lessons, cards and drill scores are not touched.',
+          actions: [{ label: 'Cancel', value: false, kind: 'ghost' }, { label: 'Erase', value: true, kind: 'danger', primary: true }] })) {
+          RD.p = rdFresh(); rdSave(); renderReadHome();
+        }
+      } })));
+}
+
+/* ---------- lesson runner ---------- */
+function rdStart(id) {
+  const lesson = CURRICULUM.find(l => l.id === id);
+  RD.run = { id, title: lesson ? lesson.title : 'Weak-spot practice', ex: lesson ? lessonExerciseSet(id) : buildWeakSpotSession(RD.p), i: 0, correct: 0, total: 0, state: null, selected: undefined, match: null };
+  rdRender();
+}
+const rdGraded = ex => ex.type === 'readChoose' || ex.type === 'soundChoose' || ex.type === 'trueFalse';
+const rdTop = (pct, label) => h('div', { class: 'q-top' },
+  h('a', { class: 'back', href: '#/read', 'aria-label': 'Leave and go back to the lessons' }, icon('close')),
+  h('div', { class: 'meter' }, h('i', { style: `width:${pct}%` })),
+  label && h('span', { class: 'rv-count', text: label }));
+const rdNextBar = text => h('div', { class: 'next-bar' }, h('button', { class: 'btn primary big', id: 'r-next', text, onclick: rdNext }));
+function rdRender() {
+  const r = RD.run;
+  if (!r) return;
+  if (r.i >= r.ex.length) return rdComplete();
+  const ex = r.ex[r.i], answered = !!r.state;
+  const opt = (value, label, isHe) => h('button', {
+    class: 'ropt' + (isHe ? ' he' : '') + (!answered ? '' : value === ex.correct ? ' right' : value === r.selected ? ' wrong' : ' dim'),
+    lang: isHe ? 'he' : null, disabled: answered, text: label, onclick: () => rdAnswer(value) });
+  let body;
+  if (ex.type === 'learn') {
+    const it = ex.item, isLetter = ex.kind === 'letter';
+    body = [h('div', { class: 'prompt rx' },
+      h('span', { class: 'lbl', text: isLetter ? 'New letter' : 'New vowel sound' }),
+      h('span', { class: 'he glyph', lang: 'he', text: isLetter ? it.char : LETTERS.alef.char + it.mark }),
+      h('span', { class: 'en', text: it.name }),
+      h('span', { class: 'rx-sound', text: it.silent ? 'silent' : it.sound ? `sounds like “${it.sound}”` : 'usually silent' }),
+      it.note && h('p', { class: 'rx-note', text: it.note })), rdNextBar('Got it')];
+  } else if (ex.type === 'intro') {
+    const e = ex.example;
+    body = [h('div', { class: 'prompt rx' },
+      h('span', { class: 'en', text: ex.title }),
+      h('p', { class: 'rx-note', text: ex.body }),
+      e && h('div', { class: 'rx-ex' },
+        e.compare && [h('div', { class: 'was' }, h('span', { class: 'he', lang: 'he', text: e.compare.hebrew }), h('small', { text: e.compare.translit })), h('span', { class: 'arrow', text: '→' })],
+        h('div', null, h('span', { class: 'he', lang: 'he', text: e.hebrew }), h('small', { text: e.translit })))), rdNextBar(e ? 'Continue' : 'Got it')];
+  } else if (ex.type === 'finalsShowcase') {
+    body = [h('div', { class: 'prompt rx' }, h('span', { class: 'lbl', text: 'Same sound, new shape' }),
+      h('div', { class: 'finals' }, ex.pairs.map(p => h('div', null,
+        h('span', { class: 'he', lang: 'he', text: p.reg.char }), h('small', { text: p.reg.name }), h('span', { class: 'arrow', text: '→' }),
+        h('small', { text: p.fin.name }), h('span', { class: 'he', lang: 'he', text: p.fin.char }))))), rdNextBar('Got it')];
+  } else if (ex.type === 'wordIntro') {
+    const w = ex.word;
+    body = [h('div', { class: 'prompt rx' },
+      h('span', { class: 'lbl', text: 'Sound it out' }),
+      h('span', { class: 'he mid', lang: 'he', text: w.hebrew }),
+      h('span', { class: 'rx-sound big', text: w.syl }),
+      h('span', { class: 'tr', style: 'display:block', text: w.gloss }),
+      sayBtn(w.hebrew)), rdNextBar('Continue')];
+  } else if (ex.type === 'readChoose') {
+    body = [h('div', { class: 'prompt rx' }, h('span', { class: 'lbl', text: 'How is this read?' }), h('span', { class: 'he ' + (stripNiqqud(ex.hebrew).length > 2 ? 'mid' : 'big'), lang: 'he', text: ex.hebrew })),
+      h('div', { class: 'ropts' }, ex.options.map(o => opt(o, o, false)))];
+  } else if (ex.type === 'soundChoose') {
+    body = [h('div', { class: 'prompt rx slim' }, h('span', { class: 'lbl', text: 'Which one says…' }), h('span', { class: 'en', text: `“${ex.prompt}”` })),
+      h('div', { class: 'ropts' }, ex.options.map(o => opt(o, o, true)))];
+  } else if (ex.type === 'trueFalse') {
+    body = [h('div', { class: 'prompt rx' }, h('span', { class: 'lbl', text: 'True or false?' }), h('span', { class: 'he big', lang: 'he', text: ex.hebrew }), h('span', { class: 'en', text: `says “${ex.claim}”` })),
+      h('div', { class: 'ropts' }, opt(true, 'True', false), opt(false, 'False', false))];
+  } else if (ex.type === 'match') {
+    if (!r.match) r.match = { left: shuffled(ex.pairs), right: shuffled(ex.pairs), done: new Set(), l: null, r: null, bad: false };
+    const m = r.match;
+    const tile = (p, side) => {
+      const fin = m.done.has(p.translit), sel = m[side] === p;
+      return h('button', { class: 'mtile' + (side === 'l' ? ' he' : '') + (fin ? ' done' : sel ? (m.bad ? ' bad' : ' sel') : ''), lang: side === 'l' ? 'he' : null,
+        disabled: fin, text: side === 'l' ? p.hebrew : p.translit, onclick: () => rdMatchPick(side, p) });
+    };
+    body = [h('div', { class: 'prompt rx slim' }, h('span', { class: 'lbl', text: 'Match each pair' }), h('span', { class: 'tr', style: 'display:block', text: `${m.done.size} of ${ex.pairs.length} matched` })),
+      h('div', { class: 'match' }, h('div', null, m.left.map(p => tile(p, 'l'))), h('div', null, m.right.map(p => tile(p, 'r')))),
+      m.done.size === ex.pairs.length && rdNextBar('Continue')];
+  }
+  const ok = r.state === 'ok';
+  mount(rRoot, rdTop(r.i / r.ex.length * 100, `${r.i + 1} / ${r.ex.length}`), body,
+    answered && rdGraded(ex) && [
+      h('div', { class: 'fb ' + (ok ? 'ok' : 'no') },
+        h('div', { class: 'fb-h' }, icon(ok ? 'check' : 'close'), ok ? 'Correctly read' : 'Marked for review', ex.isWord && sayBtn(ex.say)),
+        !ok && h('span', { class: 'en' }, 'Reads as: ', ex.type === 'soundChoose' ? h('span', { class: 'he', lang: 'he', style: 'display:inline;font-size:1.5em', text: ex.correct }) : String(ex.correct === true ? 'True' : ex.correct === false ? 'False' : ex.correct)),
+        ex.gloss && h('span', { class: 'fb-tr', style: 'text-align:left', text: ex.gloss })),
+      rdNextBar('Continue')]);
+}
+function rdAnswer(value) {
+  const r = RD.run, ex = r && r.ex[r.i];
+  if (!ex || r.state || !rdGraded(ex)) return;
+  const ok = value === ex.correct;
+  r.selected = value; r.state = ok ? 'ok' : 'no'; r.total++; if (ok) r.correct++;
+  if (ex.meta) { RD.p.reviewStats = withReviewUpdate(RD.p.reviewStats, ex.meta, ok); rdSave(); }
+  rdRender();
+  const next = $('#r-next');
+  if (next) { next.focus({ preventScroll: true }); next.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
+}
+function rdMatchPick(side, p) {
+  const r = RD.run, m = r && r.match;
+  if (!m || m.bad) return;
+  m[side] = m[side] === p ? null : p;
+  if (m.l && m.r) {
+    if (m.l.translit === m.r.translit) { m.done.add(m.l.translit); m.l = m.r = null; }
+    else { m.bad = true; setTimeout(() => { if (RD.run !== r || r.match !== m) return; m.bad = false; m.l = m.r = null; rdRender(); }, 480); }
+  }
+  rdRender();
+}
+function rdNext() {
+  const r = RD.run;
+  if (!r) return;
+  r.state = null; r.selected = undefined; r.match = null; r.i++;
+  rdRender(); window.scrollTo(0, 0);
+}
+function rdComplete() {
+  const r = RD.run, lesson = CURRICULUM.find(l => l.id === r.id);
+  if (!r.gain) {
+    r.gain = 10 + r.correct;
+    if (lesson && !RD.p.completed.includes(r.id)) { RD.p.completed.push(r.id); r.first = true; }
+    addMerits(r.gain); markActive();
+  }
+  const acc = r.total ? Math.round(r.correct / r.total * 100) : 100;
+  const next = lesson && CURRICULUM[CURRICULUM.indexOf(lesson) + 1];
+  mount(rRoot,
+    h('div', { class: 'result' },
+      h('span', { class: 'he', lang: 'he', text: 'סוֹף' }),
+      h('p', { class: 'eyebrow', text: r.title }),
+      h('div', { class: 'score', text: acc + '%' }),
+      h('p', { text: `${lesson ? (r.first ? 'Seal broken' : 'Read again') : 'Practice done'} · +${r.gain} merits · ${plural(liveStreak(), 'day')} kept` })),
+    h('div', { class: 'result-actions' },
+      next && h('a', { class: 'btn primary big', id: 'r-next-lesson', href: '#/read/' + next.id }, 'Next · ', next.title),
+      !lesson && h('button', { class: 'btn primary big', text: 'Practice again', onclick: () => rdStart('practice') }),
+      h('a', { class: 'btn big', href: '#/read', text: 'Back to the lessons' })));
+  window.scrollTo(0, 0);
+}
+
+/* ---------- fluency sprint ---------- */
+function fluStart() {
+  clearInterval(RD.timer);
+  const f = RD.flu = { phase: 'run', q: buildFluencySession(RD.p), i: 0, score: 0, tried: 0, left: 60, flash: null, picked: null, best: RD.p.fluencyBest || 0 };
+  RD.timer = setInterval(() => {
+    if (RD.flu !== f || f.phase !== 'run') { clearInterval(RD.timer); return; }
+    f.left--;
+    if (f.left <= 0) return fluEnd();
+    const t = $('#flu-time'); if (t) { t.textContent = f.left + 's'; t.classList.toggle('low', f.left <= 10); }
+  }, 1000);
+  renderFluency();
+}
+function fluEnd() {
+  const f = RD.flu;
+  clearInterval(RD.timer); RD.timer = 0;
+  if (!f || f.phase !== 'run') return;
+  f.phase = 'done';
+  RD.p.fluencyBest = Math.max(RD.p.fluencyBest || 0, f.score);
+  markActive();
+  renderFluency();
+}
+function fluPick(optText) {
+  const f = RD.flu;
+  if (!f || f.phase !== 'run' || f.flash) return;
+  const item = f.q[f.i % f.q.length], ok = optText === item.correct;
+  f.tried++; if (ok) f.score++;
+  f.flash = ok ? 'ok' : 'no'; f.picked = optText;
+  renderFluency();
+  setTimeout(() => { if (RD.flu !== f || f.phase !== 'run') return; f.flash = null; f.picked = null; f.i++; renderFluency(); }, 260);
+}
+function renderFluency() {
+  const f = RD.flu;
+  if (!f) return;
+  if (f.phase === 'run') {
+    const item = f.q[f.i % f.q.length];
+    mount(rRoot,
+      h('div', { class: 'q-top' },
+        h('a', { class: 'back', href: '#/read', 'aria-label': 'Stop the sprint' }, icon('close')),
+        h('span', { class: 'flu-time' + (f.left <= 10 ? ' low' : ''), id: 'flu-time', text: f.left + 's' }),
+        h('span', { class: 'grow' }),
+        h('span', { class: 'rv-count', text: `${f.score} correct` })),
+      h('div', { class: 'prompt rx' }, h('span', { class: 'he ' + (stripNiqqud(item.hebrew).length > 2 ? 'mid' : 'big'), lang: 'he', text: item.hebrew })),
+      h('div', { class: 'ropts' + (item.options.length < 4 ? ' three' : '') }, item.options.map(o => h('button', {
+        class: 'ropt' + (!f.flash ? '' : o === item.correct ? ' right' : o === f.picked ? ' wrong' : ''), text: o, onclick: () => fluPick(o) }))));
+    return;
+  }
+  const done = f.phase === 'done', best = RD.p.fluencyBest || 0;
+  mount(rRoot,
+    h('a', { class: 'back', href: '#/read' }, icon('back'), 'Lessons'),
+    h('div', { class: 'result' },
+      h('p', { class: 'eyebrow', text: done ? (f.score > f.best && f.score > 0 ? 'A new best' : 'Time’s up') : 'Fluency sprint' }),
+      done ? h('div', { class: 'score', text: String(f.score) }) : h('span', { class: 'he', lang: 'he', text: 'מַהֵר' }),
+      h('p', { text: done ? `correct out of ${f.tried} attempted` : 'Read as many syllables and words as you can in 60 seconds. No pressure — just speed.' }),
+      best > 0 && h('p', { style: 'margin-top:6px;font-weight:600;color:var(--accent)', text: `Best score: ${best}` })),
+    h('div', { class: 'result-actions' },
+      h('button', { class: 'btn primary big', id: 'flu-start', text: done ? 'Sprint again' : 'Start sprint', onclick: fluStart }),
+      h('a', { class: 'btn big', href: '#/read', text: done ? 'Done' : 'Back' })));
+}
+
+/* ---------- alphabet reference ---------- */
+const REF_LETTERS = ['alef', 'vet', 'bet', 'gimel', 'dalet', 'he', 'vav', 'zayin', 'het', 'tet', 'yod', 'khaf', 'kaf', 'lamed', 'mem', 'nun', 'samekh', 'ayin', 'fe', 'pe', 'tsadi', 'qof', 'resh', 'shin', 'sin', 'tav'];
+const REF_FINALS = ['khafSofit', 'memSofit', 'nunSofit', 'feSofit', 'tsadiSofit'];
+function renderAlphabet(picked) {
+  const cell = (glyph, it) => h('button', { class: 'ref', 'aria-pressed': String(picked === it), onclick: () => renderAlphabet(picked === it ? null : it) },
+    h('span', { class: 'he', lang: 'he', text: glyph }), h('small', { text: it.name }), h('b', { text: it.silent || !it.sound ? 'silent' : it.sound }));
+  const group = (title, ids, table, glyph) => [h('div', { class: 'sec-h' }, h('h2', { text: title })), h('div', { class: 'refgrid' }, ids.map(id => cell(glyph(table[id]), table[id])))];
+  mount(rRoot,
+    h('a', { class: 'back', href: '#/read' }, icon('back'), 'Lessons'),
+    h('div', { class: 'lesson-head' }, h('h1', { text: 'Alphabet reference' })),
+    h('p', { class: 'note-box ref-note', 'aria-live': 'polite' }, picked
+      ? [h('strong', { text: picked.name }), ' — ', picked.silent || !picked.sound ? 'silent' : `“${picked.sound}”`, picked.note ? '. ' + picked.note : '.']
+      : 'Tap any letter or vowel point to see how it sounds and what to watch for.'),
+    group('The letters', REF_LETTERS, LETTERS, l => l.char),
+    group('Final forms', REF_FINALS, LETTERS, l => l.char),
+    group('Vowel points (niqqud)', Object.keys(VOWELS), VOWELS, v => LETTERS.alef.char + v.mark));
+}
+
+/* ---------- the record: reading stats, plus the rest of the app ---------- */
+function renderRecord() {
+  const p = RD.p, entries = Object.entries(p.reviewStats);
+  const seen = entries.reduce((s, [, v]) => s + v.seen, 0), right = entries.reduce((s, [, v]) => s + v.correct, 0);
+  const weak = entries.filter(([k, v]) => /^(letter|vowel):/.test(k) && v.seen >= 3 && v.correct < v.seen)
+    .map(([k, v]) => ({ it: k.startsWith('letter:') ? LETTERS[k.slice(7)] : VOWELS[k.slice(6)], isVowel: k.startsWith('vowel:'), acc: v.correct / v.seen, seen: v.seen }))
+    .filter(w => w.it).sort((a, b) => a.acc - b.acc).slice(0, 6);
+  const cell = (v, label) => h('div', { class: 'cell' }, h('b', { text: String(v) }), h('small', { text: label }));
+  const drills = topicStat('all');
+  const cardsCell = cell('…', 'Cards pinned to audio');
+  DB.all('cards').then(cs => { cardsCell.firstChild.textContent = String(cs.length); }).catch(() => { cardsCell.firstChild.textContent = '—'; });
+  mount(rRoot,
+    h('a', { class: 'back', href: '#/read' }, icon('back'), 'Lessons'),
+    h('div', { class: 'lesson-head' }, h('h1', { text: 'The record' }), h('p', { text: 'A day is kept by finishing any lesson, sprint, drill round or card review.' })),
+    h('div', { class: 'cells' }, cell(`${p.completed.length}/${CURRICULUM.length}`, 'Reading lessons'), cell(p.xp || 0, 'Merits'), cell(liveStreak(), liveStreak() === 1 ? 'Day kept' : 'Days kept'), cell(p.bestStreak || 0, 'Best streak'),
+      cell(p.fluencyBest || '—', 'Fluency best'), cell(drills.n ? Math.round(drills.c / drills.n * 100) + '%' : '—', `Phrase drills · ${drills.n} answered`), cardsCell),
+    h('div', { class: 'sec-h' }, h('h2', { text: 'Reading accuracy' }), h('small', { text: seen ? `across ${seen} graded answers` : '' })),
+    seen ? h('div', { class: 'q-top', style: 'padding-top:0' }, h('div', { class: 'meter' }, h('i', { style: `width:${right / seen * 100}%` })), h('span', { class: 'rv-count', text: Math.round(right / seen * 100) + '%' }))
+      : h('p', { class: 'muted', text: 'No graded answers yet.' }),
+    h('div', { class: 'sec-h' }, h('h2', { text: 'Worth another look' })),
+    weak.length ? h('ul', { class: 'sents' }, weak.map(w => h('li', { class: 'weak' },
+      h('span', { class: 'he', lang: 'he', text: w.isVowel ? LETTERS.alef.char + w.it.mark : w.it.char }),
+      h('span', null, h('strong', { text: w.it.name }), h('small', { text: `${Math.round(w.acc * 100)}% right · ${plural(w.seen, 'try').replace('trys', 'tries')}` })))))
+      : h('p', { class: 'muted', text: 'Nothing to flag yet — keep going and this will list the letters and vowels you miss most.' }),
+    weak.length && h('div', { class: 'result-actions' }, h('a', { class: 'btn primary big', href: '#/read/practice', text: 'Practice weak spots' })));
+}
+
+/* =====================================================================
    PHRASE DRILLS
    ===================================================================== */
 const MODES = [
@@ -1634,8 +2583,9 @@ const MODES = [
 const ALL_TOPIC = { id: 'all', en: 'All topics', he: 'הַכֹּל', items: TOPICS.flatMap(t => t.items) };
 const DR = {
   niqqud: LS.get('dNiqqud', true), tr: LS.get('dTr', true), auto: LS.get('dAuto', true), voiceNiqqud: LS.get('dVoiceNiqqud', true),
-  scores: LS.get('scores', {}), ses: null,
+  scores: LS.get('scores', {}), items: LS.get('dItems', {}), ses: null,
 };
+const itemKey = v => v.id.replace(/\.[mf]$/, '');
 const dRoot = $('#drills-root');
 const heD = v => DR.niqqud ? v.he : v.pl;
 
@@ -1683,19 +2633,19 @@ function renderDrillHome() {
   dRoot.classList.toggle('hide-dtr', !DR.tr);
   const answered = topicStat('all').n;
   mount(dRoot, 
-    h('div', { class: 'hero', 'data-glyph': 'ב' },
-      h('p', { class: 'eyebrow', text: 'Part two · Phrase drills' }),
+    h('div', { class: 'hero', 'data-glyph': 'ג' },
+      h('p', { class: 'eyebrow', text: 'Part three · Phrase drills' }),
       h('h1', null, 'Everyday phrases ', h('span', { class: 'he', lang: 'he', text: 'תִּרְגּוּל' })),
       h('p', { class: 'lede', text: `${ALL_TOPIC.items.length} beginner sentences in seven topics, written for this app. Pick a topic to browse it and drill it three ways.` })),
     h('div', { class: 'topics' }, TOPICS.map(topicTile), topicTile(ALL_TOPIC)),
     h('p', { class: 'note-box novoice-only', text: 'This browser has no Hebrew voice installed, so the listen buttons are hidden. On a phone, add Hebrew under the system text-to-speech / spoken content voices.' }),
     h('div', { class: 'sec-h' }, h('h2', { text: 'Settings' })),
-    h('div', { class: 'd-opts' },
+    h('div', { class: 'd-opts' }, hebrewSizeControl(renderDrillHome),
       h('button', { class: 'chip voice-only', 'aria-pressed': String(DR.voiceNiqqud), text: 'Voice reads pointed text',
         onclick: () => { DR.voiceNiqqud = !DR.voiceNiqqud; LS.set('dVoiceNiqqud', DR.voiceNiqqud); renderDrillHome(); } }),
       h('button', { class: 'btn sm ghost', disabled: !answered, text: 'Reset all scores', onclick: async () => {
         if (await ask({ title: 'Reset drill scores?', text: 'Scores for every topic go back to zero.', actions: [{ label: 'Cancel', value: false, kind: 'ghost' }, { label: 'Reset', value: true, kind: 'danger', primary: true }] })) {
-          DR.scores = {}; LS.set('scores', DR.scores); renderDrillHome();
+          DR.scores = {}; DR.items = {}; LS.set('scores', DR.scores); LS.set('dItems', DR.items); renderDrillHome();
         }
       } })));
 }
@@ -1730,7 +2680,8 @@ function startSession(topic, mode) {
   const pool = (topic.id === 'all' ? VARIANTS : VARIANTS.filter(v => v.topic === topic.id)).filter(v => mode !== 'build' || v.words.length >= 2);
   const byItem = new Map();
   shuffle(pool.slice()).forEach(v => { if (!byItem.has(v.item)) byItem.set(v.item, v); });   // one gender form per sentence
-  const qs = shuffle([...byItem.values()]).slice(0, topic.id === 'all' ? 12 : 10);
+  // like the reading course's weak-spot practice: sentences I miss come up more often
+  const qs = shuffle(weightedPickN([...byItem.values()], topic.id === 'all' ? 12 : 10, v => itemWeight(itemKey(v), DR.items)));
   DR.ses = { topic, mode, qs: qs.map(v => ({ v })), i: 0, correct: 0, missed: [] };
   renderQuestion();
 }
@@ -1764,6 +2715,8 @@ function finishQ(q) {
   const ses = DR.ses;
   q.done = true;
   bump(q.v.topic, ses.mode, q.ok);
+  const st = DR.items[itemKey(q.v)] || (DR.items[itemKey(q.v)] = { seen: 0, correct: 0 });
+  st.seen++; if (q.ok) st.correct++; LS.set('dItems', DR.items);
   if (q.ok) ses.correct++; else ses.missed.push(q.v);
   if (DR.auto) speak(DR.voiceNiqqud ? q.v.he : q.v.pl);
   renderQuestion();
@@ -1843,6 +2796,7 @@ function renderResult() {
   const ses = DR.ses, n = ses.qs.length, pct = n ? Math.round(ses.correct / n * 100) : 0;
   const [he, en] = pct === 100 ? ['מְצֻיָּן', 'Perfect round'] : pct >= 70 ? ['יָפֶה מְאֹד', 'Very nice'] : ['עוֹד פַּעַם', 'Once more will do it'];
   const mode = MODES.find(m => m.id === ses.mode);
+  if (n && !ses.rewarded) { ses.rewarded = true; addMerits(10 + ses.correct); markActive(); }
   mount(dRoot, 
     h('div', { class: 'result' },
       h('p', { class: 'eyebrow', text: `${ses.topic.en} · ${mode.title}` }),
@@ -1862,11 +2816,12 @@ function renderResult() {
 }
 
 /* =====================================================================
-   ROUTING — #/listen · #/listen/<lesson> · #/listen/<lesson>/review
+   ROUTING — #/read · #/read/<lesson | practice | fluency | alphabet | record>
+             #/listen · #/listen/<lesson> · #/listen/<lesson>/review
              #/drills · #/drills/<topic> · #/drills/<topic>/<mode>
    ===================================================================== */
-const VIEWS = { library: '#v-library', lesson: '#v-lesson', review: '#v-review', drills: '#v-drills' };
-const NAV = { listen: '#/listen', drills: '#/drills' };
+const VIEWS = { library: '#v-library', lesson: '#v-lesson', review: '#v-review', drills: '#v-drills', read: '#v-read' };
+const NAV = { read: '#/read', listen: '#/listen', drills: '#/drills' };
 function showView(name) {
   const prev = S.view;
   if (prev !== name) {
@@ -1881,7 +2836,8 @@ function showView(name) {
   $('#player').hidden = name !== 'lesson';
   document.body.classList.toggle('has-player', name === 'lesson');
   if (name !== 'lesson') S.arranging = false;
-  if (name !== 'drills' && window.speechSynthesis) { try { speechSynthesis.cancel(); } catch (e) { /* ignore */ } }
+  if (name !== 'read') rdStop();
+  if (name !== 'drills' && name !== 'read' && window.speechSynthesis) { try { speechSynthesis.cancel(); } catch (e) { /* ignore */ } }
 }
 function go(hash) { if (location.hash === hash) route(); else location.hash = hash; }
 let routeSeq = 0;
@@ -1891,11 +2847,14 @@ async function route() {
   if ($('#modal').open) $('#modal').close();
   let parts = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean).map(s => { try { return decodeURIComponent(s); } catch (e) { return s; } });
   if (!parts.length) parts = [LS.get('tab', 'listen')];
-  const [tab, a, b] = parts, isDrills = tab === 'drills';
+  const [first, a, b] = parts, tab = first === 'drills' || first === 'read' ? first : 'listen';
   try {
-    if (isDrills) {
+    if (tab === 'drills') {
       showView('drills'); renderDrills(a, b);
       NAV.drills = '#/drills' + (a ? '/' + a : '');
+    } else if (tab === 'read') {
+      showView('read'); renderRead(a);
+      NAV.read = '#/read';                                   // a lesson in progress is not resumable, so the tab returns to the path
     } else if (a) {
       const ok = await openLesson(a);
       if (seq !== routeSeq) return;
@@ -1910,14 +2869,14 @@ async function route() {
   } catch (err) {
     console.error(err);
     toast('Storage isn’t available in this browser window (private mode?). Lessons can’t be saved.', 6000);
-    showView(isDrills ? 'drills' : 'library');
+    showView(tab === 'listen' ? 'library' : tab);
   }
-  LS.set('tab', isDrills ? 'drills' : 'listen');
-  const tl = $('#tab-listen'), td = $('#tab-drills');
-  tl.href = isDrills ? NAV.listen : '#/listen';
-  td.href = isDrills ? '#/drills' : NAV.drills;
-  if (isDrills) { td.setAttribute('aria-current', 'page'); tl.removeAttribute('aria-current'); }
-  else { tl.setAttribute('aria-current', 'page'); td.removeAttribute('aria-current'); }
+  LS.set('tab', tab);
+  for (const t of Object.keys(NAV)) {                       // the active tab goes to its own front page, the others back to where I left them
+    const el = $('#tab-' + t);
+    el.href = t === tab ? '#/' + t : NAV[t];
+    if (t === tab) el.setAttribute('aria-current', 'page'); else el.removeAttribute('aria-current');
+  }
 }
 window.addEventListener('hashchange', route);
 
@@ -2034,6 +2993,18 @@ document.addEventListener('keydown', e => {
       else used = false;
     } else if (/^[1-4]$/.test(k) && q.opts && q.opts[+k - 1]) { const o = q.opts[+k - 1]; q.picked = o; q.ok = o === q.v; finishQ(q); }
     else used = false;
+  } else if (S.view === 'read' && RD.run && RD.run.i < RD.run.ex.length) {
+    const r = RD.run, ex = r.ex[r.i];
+    if (rdGraded(ex) && !r.state) {
+      const opts = ex.type === 'trueFalse' ? [true, false] : ex.options;
+      if (/^[1-4]$/.test(k) && opts[+k - 1] !== undefined) rdAnswer(opts[+k - 1]);
+      else if (ex.type === 'trueFalse' && /^[tf]$/i.test(k)) rdAnswer(k.toLowerCase() === 't');
+      else used = false;
+    } else if (k === 'Enter' && !onControl && $('#r-next')) rdNext();
+    else used = false;
+  } else if (S.view === 'read' && RD.flu && RD.flu.phase === 'run') {
+    const item = RD.flu.q[RD.flu.i % RD.flu.q.length];
+    if (/^[1-4]$/.test(k) && item.options[+k - 1]) fluPick(item.options[+k - 1]); else used = false;
   } else used = false;
   if (used) { e.preventDefault(); if (k === ' ') spaceUsed = true; }
 });
@@ -2049,6 +3020,7 @@ if (window.speechSynthesis) {
 }
 
 paintTheme();
+applyHs();
 renderSpeeds();
 route();
 
