@@ -357,6 +357,44 @@ dialog::backdrop{background:rgba(14,13,11,.62)}
 .result .he{font:500 32px/1.5 var(--f-he);display:block}
 .result p{color:var(--ink-2)}
 .result-actions{display:grid;gap:10px;margin-top:20px}
+/* ---------- verb roots ---------- */
+.rw .rl{color:var(--accent);font-weight:inherit}
+.r-card{min-height:0;margin-top:2px}
+.r-card .he{letter-spacing:.06em}
+.r-lede{color:var(--ink-2);font-size:15px;max-width:62ch;margin-top:4px}
+.r-groups{margin-bottom:12px}
+.r-group{margin-top:22px;padding-top:12px;border-top:1.5px solid var(--ink)}
+.r-gh{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.r-gh strong{font:700 19px/1.3 var(--f-display)}
+.r-gh .he{font:500 19px/1.3 var(--f-he);color:var(--ink-2)}
+.r-tip{color:var(--ink-2);font-size:14.5px;margin:4px 0 12px;max-width:62ch}
+.r-verbs{display:grid;gap:8px}
+.r-verb{border:1.5px solid var(--rule);border-radius:14px;background:var(--surface)}
+.r-verb[open]{border-color:var(--ink);box-shadow:4px 4px 0 var(--sunk)}
+.r-verb summary{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;min-height:52px;padding:6px 14px;cursor:pointer;list-style:none}
+.r-verb summary::-webkit-details-marker{display:none}
+.r-root{font:700 calc(21px*var(--hs))/1.3 var(--f-he);color:var(--accent);letter-spacing:.06em;white-space:nowrap}
+.r-gloss{font-weight:600}
+.r-inf{font:500 calc(22px*var(--hs))/1.4 var(--f-he)}
+.r-table{margin:0 14px;border-top:1px solid var(--rule)}
+.r-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--rule)}
+.r-lbl{font-weight:600;font-size:14.5px}
+.r-lbl small{display:block;font:600 10.5px/1.3 var(--f-ui);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3)}
+.r-heb{display:grid;justify-items:end}
+.r-heb .rw{font:500 calc(25px*var(--hs))/1.4 var(--f-he)}
+.r-heb .tr{font-style:italic;color:var(--ink-2);font-size:13.5px}
+.r-note{margin:10px 14px 0;font-size:14px;color:var(--ink-2)}
+.r-fam{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:baseline;padding:10px 14px 14px}
+.r-fam>small{width:100%;font:600 10.5px/1 var(--f-ui);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3)}
+.r-famw{display:inline-flex;gap:6px;align-items:baseline;font-size:14px}
+.r-famw .rw{font:500 calc(21px*var(--hs))/1.3 var(--f-he)}
+.r-famw .tr{font-style:italic;color:var(--ink-2)}
+.r-src{margin-top:22px;color:var(--ink-3);font-size:13px}
+.prompt .r-root-big{font:700 calc(clamp(32px,9vw,42px)*var(--hs))/1.3 var(--f-he);color:var(--accent);letter-spacing:.08em}
+.opt .t .r-opt-root{display:block;font:700 calc(26px*var(--hs))/1.4 var(--f-he);text-align:right;letter-spacing:.08em}
+.opt .t .r-opt-gloss{display:block;font-weight:400;color:var(--ink-2);text-align:right}
+.r-why{margin-top:6px;font-size:14.5px;color:var(--ink-2)}
+.r-root-inl{font:700 18px/1 var(--f-he);color:var(--accent);letter-spacing:.06em}
 
 /* ---------- toast + drop veil ---------- */
 .toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translate(-50%,20px);z-index:60;max-width:calc(100vw - 32px);padding:11px 16px;border-radius:12px;background:var(--ink);color:var(--paper);font-weight:600;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;text-align:center}
@@ -2615,6 +2653,7 @@ function renderDrills(topicId, mode) {
   dRoot.classList.toggle('hide-dtr', !DR.tr);
   DR.ses = null;
   if (!topicId) return renderDrillHome();
+  if (topicId === 'roots') return renderRoots(mode);
   const topic = topicId === 'all' ? ALL_TOPIC : TOPICS.find(t => t.id === topicId);
   if (!topic) { location.replace('#/drills'); return; }
   if (!mode) return renderTopic(topic);
@@ -2638,6 +2677,15 @@ function renderDrillHome() {
       h('h1', null, 'Everyday phrases ', h('span', { class: 'he', lang: 'he', text: 'תִּרְגּוּל' })),
       h('p', { class: 'lede', text: `${ALL_TOPIC.items.length} beginner sentences in seven topics, written for this app. Pick a topic to browse it and drill it three ways.` })),
     h('div', { class: 'topics' }, TOPICS.map(topicTile), topicTile(ALL_TOPIC)),
+    h('div', { class: 'sec-h' }, h('h2', { text: 'Verb roots' }), h('small', { text: 'one root, many words' })),
+    (() => {
+      const s = rStat(), pct = s.n ? Math.round(s.c / s.n * 100) : 0;
+      return h('a', { class: 'topic r-card', href: '#/drills/roots' },
+        h('span', { class: 'he', lang: 'he', dir: 'rtl', text: 'א-כ-ל' }),
+        h('span', null, h('strong', { text: `${ROOTS.length} Pa’al verbs, three drills` }),
+          h('small', { text: s.n ? `${pct}% right · ${s.n} answered` : 'Find the root, read the tense, build the form' })),
+        h('span', { class: 'meter' }, h('i', { style: `width:${pct}%` })));
+    })(),
     h('p', { class: 'note-box novoice-only', text: 'This browser has no Hebrew voice installed, so the listen buttons are hidden. On a phone, add Hebrew under the system text-to-speech / spoken content voices.' }),
     h('div', { class: 'sec-h' }, h('h2', { text: 'Settings' })),
     h('div', { class: 'd-opts' }, hebrewSizeControl(renderDrillHome),
@@ -2696,8 +2744,8 @@ function renderQuestion() {
       h('a', { class: 'back', href: '#/drills/' + ses.topic.id, 'aria-label': 'Leave this drill' }, icon('close')),
       h('div', { class: 'meter' }, h('i', { style: `width:${ses.i / ses.qs.length * 100}%` })),
       h('span', { class: 'rv-count', text: `${ses.i + 1} / ${ses.qs.length}` })),
-    ses.mode === 'build' ? buildBody(q) : choiceBody(q),
-    q.done && feedback(q),
+    ses.roots ? rootsBody(q) : ses.mode === 'build' ? buildBody(q) : choiceBody(q),
+    q.done && (ses.roots ? rootsFeedback(q) : feedback(q)),
     !q.done && h('div', { style: 'margin-top:22px' }, drillOptions(renderQuestion)));
 }
 function feedback(q) {
@@ -2792,9 +2840,11 @@ function checkBuild(q) {
   finishQ(q);
 }
 
+const cheer = pct => pct === 100 ? ['מְצֻיָּן', 'Perfect round'] : pct >= 70 ? ['יָפֶה מְאֹד', 'Very nice'] : ['עוֹד פַּעַם', 'Once more will do it'];
 function renderResult() {
+  if (DR.ses.roots) return renderRootsResult();
   const ses = DR.ses, n = ses.qs.length, pct = n ? Math.round(ses.correct / n * 100) : 0;
-  const [he, en] = pct === 100 ? ['מְצֻיָּן', 'Perfect round'] : pct >= 70 ? ['יָפֶה מְאֹד', 'Very nice'] : ['עוֹד פַּעַם', 'Once more will do it'];
+  const [he, en] = cheer(pct);
   const mode = MODES.find(m => m.id === ses.mode);
   if (n && !ses.rewarded) { ses.rewarded = true; addMerits(10 + ses.correct); markActive(); }
   mount(dRoot, 
@@ -2816,9 +2866,388 @@ function renderResult() {
 }
 
 /* =====================================================================
+   VERB ROOTS — 29 Pa'al verbs. Every form and family word was copied
+   from its pealim.com conjugation page (Nov 2026).
+   Forms are [pointed, unpointed (Pealim's full spelling), translit].
+   Slots: inf · p1 (I, past) · p3 (he, past) · pm / pf (present,
+   m. / f. singular) · f1 (I, future) · f3 (he, future).
+   Family words come from each verb's "See also" list on Pealim.
+   ===================================================================== */
+const ROOT_GROUPS = [
+  { id: 'regular', en: 'Regular', he: 'שְׁלֵמִים',
+    tip: 'All three root letters stay in every form. The mold: past CaCaC, present CoCeC, future yiCCoC, infinitive liCCoC. כ, ב and פ change sound with the dagesh: katav, but yichtov.' },
+  { id: 'afut', en: 'Patach future', he: 'אֶפְעַל',
+    tip: 'Built like the regular verbs, except the future takes a patach (a): yilmad and elmad, not yilmod.' },
+  { id: 'gut3', en: 'Ends in ח or ע', he: 'ל״ג',
+    tip: 'A final ח or ע pulls in an a sound: yiftach, eshma, and potachat for “she opens”. At the very end of a word an extra a is read before it: poteach, shomea.' },
+  { id: 'gut1', en: 'Starts with ע or ח', he: 'פ״ג',
+    tip: 'The guttural can’t close the usual syllable, so the future prefix becomes ya-: ya’avod, yachshov. “I will” becomes e’e- or ech-: e’evod, echshov.' },
+  { id: 'pa', en: 'Starts with א', he: 'פ״א',
+    tip: 'In these verbs the א goes quiet in the future: yochal, yomar, yohav. In “I will” the prefix א and the root א merge: ochal.' },
+  { id: 'pn', en: 'Starts with נ', he: 'פ״נ',
+    tip: 'The נ melts into the next letter, which takes a dagesh to make up for it: yipol, yisa, yiten. In the past and present the נ is back: nafal, nosea.' },
+  { id: 'py', en: 'Starts with י', he: 'פ״י',
+    tip: 'The י drops out of the future and the infinitive, which use e sounds and an -et ending: yeshev, eshev, lashevet.' },
+  { id: 'hollow', en: 'Hollow (middle ו or י)', he: 'ע״ו · ע״י',
+    tip: 'Only two letters show in the past and present: kam, sam. The middle letter comes back as a vowel in the future and the infinitive: yakum, lasim.' },
+  { id: 'lh', en: 'Ends in ה', he: 'ל״ה',
+    tip: 'The ה only marks a vowel: kana, kone, yikne, liknot. Before a past ending it turns into י: kaniti, shatiti, ra’iti.' },
+];
+
+const ROOTS = [
+  // ---- regular
+  { id: 'ktv', root: ['כ', 'ת', 'ב'], g: 'regular', en: ['write', 'wrote', 'writes'], f: {
+    inf: ['לִכְתֹּב', 'לכתוב', 'lichtov'], p1: ['כָּתַבְתִּי', 'כתבתי', 'katavti'], p3: ['כָּתַב', 'כתב', 'katav'],
+    pm: ['כּוֹתֵב', 'כותב', 'kotev'], pf: ['כּוֹתֶבֶת', 'כותבת', 'kotevet'], f1: ['אֶכְתֹּב', 'אכתוב', 'echtov'], f3: ['יִכְתֹּב', 'יכתוב', 'yichtov'] },
+    fam: [['כַּתָּב', 'כתב', 'katav', 'reporter'], ['הַכְתָּבָה', 'הכתבה', 'hachtava', 'dictation']] },
+  { id: 'shmr', root: ['שׁ', 'מ', 'ר'], g: 'regular', en: ['guard', 'guarded', 'guards'], f: {
+    inf: ['לִשְׁמֹר', 'לשמור', 'lishmor'], p1: ['שָׁמַרְתִּי', 'שמרתי', 'shamarti'], p3: ['שָׁמַר', 'שמר', 'shamar'],
+    pm: ['שׁוֹמֵר', 'שומר', 'shomer'], pf: ['שׁוֹמֶרֶת', 'שומרת', 'shomeret'], f1: ['אֶשְׁמֹר', 'אשמור', 'eshmor'], f3: ['יִשְׁמֹר', 'ישמור', 'yishmor'] },
+    fam: [['מִשְׁמֶרֶת', 'משמרת', 'mishmeret', 'shift (at work)'], ['מִשְׁמָר', 'משמר', 'mishmar', 'guard, watch']] },
+  { id: 'sgr', root: ['ס', 'ג', 'ר'], g: 'regular', en: ['close', 'closed', 'closes'], f: {
+    inf: ['לִסְגֹּר', 'לסגור', 'lisgor'], p1: ['סָגַרְתִּי', 'סגרתי', 'sagarti'], p3: ['סָגַר', 'סגר', 'sagar'],
+    pm: ['סוֹגֵר', 'סוגר', 'soger'], pf: ['סוֹגֶרֶת', 'סוגרת', 'sogeret'], f1: ['אֶסְגֹּר', 'אסגור', 'esgor'], f3: ['יִסְגֹּר', 'יסגור', 'yisgor'] },
+    fam: [['מִסְגֶּרֶת', 'מסגרת', 'misgeret', 'frame'], ['הֶסְגֵּר', 'הסגר', 'hesger', 'closure, lockdown']] },
+  { id: 'zkr', root: ['ז', 'כ', 'ר'], g: 'regular', en: ['remember', 'remembered', 'remembers'], f: {
+    inf: ['לִזְכֹּר', 'לזכור', 'lizkor'], p1: ['זָכַרְתִּי', 'זכרתי', 'zacharti'], p3: ['זָכַר', 'זכר', 'zachar'],
+    pm: ['זוֹכֵר', 'זוכר', 'zocher'], pf: ['זוֹכֶרֶת', 'זוכרת', 'zocheret'], f1: ['אֶזְכֹּר', 'אזכור', 'ezkor'], f3: ['יִזְכֹּר', 'יזכור', 'yizkor'] },
+    fam: [['זִכָּרוֹן', 'זיכרון', 'zikaron', 'memory'], ['זְכִירָה', 'זכירה', 'zchira', 'remembering']] },
+  { id: 'shvr', root: ['שׁ', 'ב', 'ר'], g: 'regular', en: ['break', 'broke', 'breaks'], f: {
+    inf: ['לִשְׁבֹּר', 'לשבור', 'lishbor'], p1: ['שָׁבַרְתִּי', 'שברתי', 'shavarti'], p3: ['שָׁבַר', 'שבר', 'shavar'],
+    pm: ['שׁוֹבֵר', 'שובר', 'shover'], pf: ['שׁוֹבֶרֶת', 'שוברת', 'shoveret'], f1: ['אֶשְׁבֹּר', 'אשבור', 'eshbor'], f3: ['יִשְׁבֹּר', 'ישבור', 'yishbor'] },
+    fam: [['שֶׁבֶר', 'שבר', 'shever', 'fracture; fraction'], ['מַשְׁבֵּר', 'משבר', 'mashber', 'crisis']] },
+  { id: 'pgsh', root: ['פ', 'ג', 'שׁ'], g: 'regular', en: ['meet', 'met', 'meets'], f: {
+    inf: ['לִפְגֹּשׁ', 'לפגוש', 'lifgosh'], p1: ['פָּגַשְׁתִּי', 'פגשתי', 'pagashti'], p3: ['פָּגַשׁ', 'פגש', 'pagash'],
+    pm: ['פּוֹגֵשׁ', 'פוגש', 'pogesh'], pf: ['פּוֹגֶשֶׁת', 'פוגשת', 'pogeshet'], f1: ['אֶפְגֹּשׁ', 'אפגוש', 'efgosh'], f3: ['יִפְגֹּשׁ', 'יפגוש', 'yifgosh'] },
+    fam: [['פְּגִישָׁה', 'פגישה', 'pgisha', 'meeting'], ['מִפְגָּשׁ', 'מפגש', 'mifgash', 'gathering; meeting place']] },
+  { id: 'rkd', root: ['ר', 'ק', 'ד'], g: 'regular', en: ['dance', 'danced', 'dances'], f: {
+    inf: ['לִרְקֹד', 'לרקוד', 'lirkod'], p1: ['רָקַדְתִּי', 'רקדתי', 'rakadeti'], p3: ['רָקַד', 'רקד', 'rakad'],
+    pm: ['רוֹקֵד', 'רוקד', 'roked'], pf: ['רוֹקֶדֶת', 'רוקדת', 'rokedet'], f1: ['אֶרְקֹד', 'ארקוד', 'erkod'], f3: ['יִרְקֹד', 'ירקוד', 'yirkod'] },
+    fam: [['רִקּוּד', 'ריקוד', 'rikud', 'dance'], ['רַקְדָן', 'רקדן', 'rakdan', 'dancer']],
+    note: 'Between ד and the ending -ti, speakers slip in an e: rakadeti.' },
+  // ---- patach future
+  { id: 'lmd', root: ['ל', 'מ', 'ד'], g: 'afut', en: ['learn', 'learned', 'learns'], f: {
+    inf: ['לִלְמֹד', 'ללמוד', 'lilmod'], p1: ['לָמַדְתִּי', 'למדתי', 'lamadeti'], p3: ['לָמַד', 'למד', 'lamad'],
+    pm: ['לוֹמֵד', 'לומד', 'lomed'], pf: ['לוֹמֶדֶת', 'לומדת', 'lomedet'], f1: ['אֶלְמַד', 'אלמד', 'elmad'], f3: ['יִלְמַד', 'ילמד', 'yilmad'] },
+    fam: [['תַּלְמִיד', 'תלמיד', 'talmid', 'student'], ['לִמּוּד', 'לימוד', 'limud', 'learning, studies']],
+    note: 'Between ד and the ending -ti, speakers slip in an e: lamadeti.' },
+  { id: 'lvsh', root: ['ל', 'ב', 'שׁ'], g: 'afut', en: ['wear', 'wore', 'wears'], f: {
+    inf: ['לִלְבֹּשׁ', 'ללבוש', 'lilbosh'], p1: ['לָבַשְׁתִּי', 'לבשתי', 'lavashti'], p3: ['לָבַשׁ', 'לבש', 'lavash'],
+    pm: ['לוֹבֵשׁ', 'לובש', 'lovesh'], pf: ['לוֹבֶשֶׁת', 'לובשת', 'loveshet'], f1: ['אֶלְבַּשׁ', 'אלבש', 'elbash'], f3: ['יִלְבַּשׁ', 'ילבש', 'yilbash'] },
+    fam: [['לְבוּשׁ', 'לבוש', 'levush', 'clothing'], ['תִּלְבֹּשֶׁת', 'תלבושת', 'tilboshet', 'outfit']] },
+  // ---- ends in ח / ע
+  { id: 'ptch', root: ['פ', 'ת', 'ח'], g: 'gut3', en: ['open', 'opened', 'opens'], f: {
+    inf: ['לִפְתֹּחַ', 'לפתוח', 'liftoach'], p1: ['פָּתַחְתִּי', 'פתחתי', 'patachti'], p3: ['פָּתַח', 'פתח', 'patach'],
+    pm: ['פּוֹתֵחַ', 'פותח', 'poteach'], pf: ['פּוֹתַחַת', 'פותחת', 'potachat'], f1: ['אֶפְתַּח', 'אפתח', 'eftach'], f3: ['יִפְתַּח', 'יפתח', 'yiftach'] },
+    fam: [['מַפְתֵּחַ', 'מפתח', 'mafteach', 'key'], ['פֶּתַח', 'פתח', 'petach', 'opening, entrance']] },
+  { id: 'shma', root: ['שׁ', 'מ', 'ע'], g: 'gut3', en: ['hear', 'heard', 'hears'], f: {
+    inf: ['לִשְׁמֹעַ', 'לשמוע', 'lishmoa'], p1: ['שָׁמַעְתִּי', 'שמעתי', 'shamati'], p3: ['שָׁמַע', 'שמע', 'shama'],
+    pm: ['שׁוֹמֵעַ', 'שומע', 'shomea'], pf: ['שׁוֹמַעַת', 'שומעת', "shoma'at"], f1: ['אֶשְׁמַע', 'אשמע', 'eshma'], f3: ['יִשְׁמַע', 'ישמע', 'yishma'] },
+    fam: [['מַשְׁמָעוּת', 'משמעות', "mashma'ut", 'meaning'], ['מִשְׁמַעַת', 'משמעת', "mishma'at", 'discipline']] },
+  { id: 'shlch', root: ['שׁ', 'ל', 'ח'], g: 'gut3', en: ['send', 'sent', 'sends'], f: {
+    inf: ['לִשְׁלֹחַ', 'לשלוח', 'lishloach'], p1: ['שָׁלַחְתִּי', 'שלחתי', 'shalachti'], p3: ['שָׁלַח', 'שלח', 'shalach'],
+    pm: ['שׁוֹלֵחַ', 'שולח', 'sholeach'], pf: ['שׁוֹלַחַת', 'שולחת', 'sholachat'], f1: ['אֶשְׁלַח', 'אשלח', 'eshlach'], f3: ['יִשְׁלַח', 'ישלח', 'yishlach'] },
+    fam: [['שָׁלִיחַ', 'שליח', 'shaliach', 'messenger, courier'], ['מִשְׁלוֹחַ', 'משלוח', 'mishloach', 'delivery, shipment']] },
+  // ---- starts with ע / ח
+  { id: 'avd', root: ['ע', 'ב', 'ד'], g: 'gut1', en: ['work', 'worked', 'works'], f: {
+    inf: ['לַעֲבֹד', 'לעבוד', "la'avod"], p1: ['עָבַדְתִּי', 'עבדתי', 'avadeti'], p3: ['עָבַד', 'עבד', 'avad'],
+    pm: ['עוֹבֵד', 'עובד', 'oved'], pf: ['עוֹבֶדֶת', 'עובדת', 'ovedet'], f1: ['אֶעֱבֹד', 'אעבוד', "e'evod"], f3: ['יַעֲבֹד', 'יעבוד', "ya'avod"] },
+    fam: [['עֲבוֹדָה', 'עבודה', 'avoda', 'work, job'], ['מַעְבָּדָה', 'מעבדה', "ma'abada", 'laboratory']],
+    note: 'Between ד and the ending -ti, speakers slip in an e: avadeti.' },
+  { id: 'chshv', root: ['ח', 'שׁ', 'ב'], g: 'gut1', en: ['think', 'thought', 'thinks'], f: {
+    inf: ['לַחְשֹׁב', 'לחשוב', 'lachshov'], p1: ['חָשַׁבְתִּי', 'חשבתי', 'chashavti'], p3: ['חָשַׁב', 'חשב', 'chashav'],
+    pm: ['חוֹשֵׁב', 'חושב', 'choshev'], pf: ['חוֹשֶׁבֶת', 'חושבת', 'choshevet'], f1: ['אֶחְשֹׁב', 'אחשוב', 'echshov'], f3: ['יַחְשֹׁב', 'יחשוב', 'yachshov'] },
+    fam: [['מַחְשָׁבָה', 'מחשבה', 'machshava', 'thought'], ['חֶשְׁבּוֹן', 'חשבון', 'cheshbon', 'bill; account']] },
+  { id: 'azr', root: ['ע', 'ז', 'ר'], g: 'gut1', en: ['help', 'helped', 'helps'], f: {
+    inf: ['לַעֲזֹר', 'לעזור', "la'azor"], p1: ['עָזַרְתִּי', 'עזרתי', 'azarti'], p3: ['עָזַר', 'עזר', 'azar'],
+    pm: ['עוֹזֵר', 'עוזר', 'ozer'], pf: ['עוֹזֶרֶת', 'עוזרת', 'ozeret'], f1: ['אֶעֱזֹר', 'אעזור', "e'ezor"], f3: ['יַעֲזֹר', 'יעזור', "ya'azor"] },
+    fam: [['עֶזְרָה', 'עזרה', 'ezra', 'help'], ['עֵזֶר', 'עזר', 'ezer', 'aid, assistance']] },
+  // ---- starts with א
+  { id: 'akl', root: ['א', 'כ', 'ל'], g: 'pa', en: ['eat', 'ate', 'eats'], f: {
+    inf: ['לֶאֱכֹל', 'לאכול', "le'echol"], p1: ['אָכַלְתִּי', 'אכלתי', 'achalti'], p3: ['אָכַל', 'אכל', 'achal'],
+    pm: ['אוֹכֵל', 'אוכל', 'ochel'], pf: ['אוֹכֶלֶת', 'אוכלת', 'ochelet'], f1: ['אֹכַל', 'אוכל', 'ochal'], f3: ['יֹאכַל', 'יאכל', 'yochal'] },
+    fam: [['אֹכֶל', 'אוכל', 'ochel', 'food'], ['אֲכִילָה', 'אכילה', 'achila', 'eating']],
+    note: 'Without niqqud, אוכל can be ochel “he eats”, ochal “I will eat” or ochel “food”. Context decides.' },
+  { id: 'amr', root: ['א', 'מ', 'ר'], g: 'pa', en: ['say', 'said', 'says'], f: {
+    inf: ['לוֹמַר', 'לומר', 'lomar'], p1: ['אָמַרְתִּי', 'אמרתי', 'amarti'], p3: ['אָמַר', 'אמר', 'amar'],
+    pm: ['אוֹמֵר', 'אומר', 'omer'], pf: ['אוֹמֶרֶת', 'אומרת', 'omeret'], f1: ['אֹמַר', 'אומר', 'omar'], f3: ['יֹאמַר', 'יאמר', 'yomar'] },
+    fam: [['מַאֲמָר', 'מאמר', "ma'amar", 'article'], ['אִמְרָה', 'אמרה', 'imra', 'saying']],
+    note: 'In everyday speech, the future and infinitive of “say” usually come from לְהַגִּיד instead.' },
+  { id: 'ahv', root: ['א', 'ה', 'ב'], g: 'pa', en: ['love', 'loved', 'loves'], f: {
+    inf: ['לֶאֱהֹב', 'לאהוב', "le'ehov"], p1: ['אָהַבְתִּי', 'אהבתי', 'ahavti'], p3: ['אָהַב', 'אהב', 'ahav'],
+    pm: ['אוֹהֵב', 'אוהב', 'ohev'], pf: ['אוֹהֶבֶת', 'אוהבת', 'ohevet'], f1: ['אֹהַב', 'אוהב', 'ohav'], f3: ['יֹאהַב', 'יאהב', 'yohav'] },
+    fam: [['אַהֲבָה', 'אהבה', 'ahava', 'love'], ['הִתְאַהֲבוּת', 'התאהבות', "hit'ahavut", 'falling in love']],
+    note: 'Pealim also lists יֶאֱהַב ye’ehav and אֶאֱהַב e’ehav for the future.' },
+  // ---- starts with נ
+  { id: 'npl', root: ['נ', 'פ', 'ל'], g: 'pn', en: ['fall', 'fell', 'falls'], f: {
+    inf: ['לִפֹּל', 'ליפול', 'lipol'], p1: ['נָפַלְתִּי', 'נפלתי', 'nafalti'], p3: ['נָפַל', 'נפל', 'nafal'],
+    pm: ['נוֹפֵל', 'נופל', 'nofel'], pf: ['נוֹפֶלֶת', 'נופלת', 'nofelet'], f1: ['אֶפֹּל', 'אפול', 'epol'], f3: ['יִפֹּל', 'ייפול', 'yipol'] },
+    fam: [['נְפִילָה', 'נפילה', 'nefila', 'fall, drop'], ['מַפָּל', 'מפל', 'mapal', 'waterfall']] },
+  { id: 'nsa', root: ['נ', 'ס', 'ע'], g: 'pn', en: ['travel', 'traveled', 'travels'], f: {
+    inf: ['לִנְסֹעַ', 'לנסוע', 'linsoa'], p1: ['נָסַעְתִּי', 'נסעתי', 'nasati'], p3: ['נָסַע', 'נסע', 'nasa'],
+    pm: ['נוֹסֵעַ', 'נוסע', 'nosea'], pf: ['נוֹסַעַת', 'נוסעת', "nosa'at"], f1: ['אֶסַּע', 'אסע', 'esa'], f3: ['יִסַּע', 'ייסע', 'yisa'] },
+    fam: [['נְסִיעָה', 'נסיעה', "nesi'a", 'trip, ride'], ['מַסָּע', 'מסע', 'masa', 'journey']],
+    note: 'It ends in ע too, so it also takes the a sounds: esa, nosa’at. The infinitive keeps its נ: linsoa.' },
+  { id: 'ntn', root: ['נ', 'ת', 'ן'], g: 'pn', en: ['give', 'gave', 'gives'], f: {
+    inf: ['לָתֵת', 'לתת', 'latet'], p1: ['נָתַתִּי', 'נתתי', 'natati'], p3: ['נָתַן', 'נתן', 'natan'],
+    pm: ['נוֹתֵן', 'נותן', 'noten'], pf: ['נוֹתֶנֶת', 'נותנת', 'notenet'], f1: ['אֶתֵּן', 'אתן', 'eten'], f3: ['יִתֵּן', 'ייתן', 'yiten'] },
+    fam: [['מַתָּנָה', 'מתנה', 'matana', 'gift'], ['נְתוּנִים', 'נתונים', 'netunim', 'data']],
+    note: 'The last נ melts too: into the ending in natati, and away completely in latet.' },
+  // ---- starts with י
+  { id: 'yshv', root: ['י', 'שׁ', 'ב'], g: 'py', en: ['sit', 'sat', 'sits'], f: {
+    inf: ['לָשֶׁבֶת', 'לשבת', 'lashevet'], p1: ['יָשַׁבְתִּי', 'ישבתי', 'yashavti'], p3: ['יָשַׁב', 'ישב', 'yashav'],
+    pm: ['יוֹשֵׁב', 'יושב', 'yoshev'], pf: ['יוֹשֶׁבֶת', 'יושבת', 'yoshevet'], f1: ['אֵשֵׁב', 'אשב', 'eshev'], f3: ['יֵשֵׁב', 'ישב', 'yeshev'] },
+    fam: [['מוֹשָׁב', 'מושב', 'moshav', 'seat; moshav'], ['יִשּׁוּב', 'יישוב', 'yishuv', 'settlement']],
+    note: 'Without niqqud, ישב is both yashav “he sat” and yeshev “he will sit”.' },
+  { id: 'yrd', root: ['י', 'ר', 'ד'], g: 'py', en: ['go down', 'went down', 'goes down'], f: {
+    inf: ['לָרֶדֶת', 'לרדת', 'laredet'], p1: ['יָרַדְתִּי', 'ירדתי', 'yaradeti'], p3: ['יָרַד', 'ירד', 'yarad'],
+    pm: ['יוֹרֵד', 'יורד', 'yored'], pf: ['יוֹרֶדֶת', 'יורדת', 'yoredet'], f1: ['אֵרֵד', 'ארד', 'ered'], f3: ['יֵרֵד', 'ירד', 'yered'] },
+    fam: [['יְרִידָה', 'ירידה', 'yerida', 'descent, decline'], ['מוֹרָד', 'מורד', 'morad', 'slope, descent']],
+    note: 'Between ד and the ending -ti, speakers slip in an e: yaradeti.' },
+  { id: 'hlch', root: ['ה', 'ל', 'ך'], g: 'py', en: ['go', 'went', 'goes'], f: {
+    inf: ['לָלֶכֶת', 'ללכת', 'lalechet'], p1: ['הָלַכְתִּי', 'הלכתי', 'halachti'], p3: ['הָלַךְ', 'הלך', 'halach'],
+    pm: ['הוֹלֵךְ', 'הולך', 'holech'], pf: ['הוֹלֶכֶת', 'הולכת', 'holechet'], f1: ['אֵלֵךְ', 'אלך', 'elech'], f3: ['יֵלֵךְ', 'ילך', 'yelech'] },
+    fam: [['הֲלִיכָה', 'הליכה', 'halicha', 'walk, walking'], ['תַּהֲלִיךְ', 'תהליך', 'tahalich', 'process']],
+    note: 'הלך starts with ה, but in the future and infinitive it acts as if it started with י: yelech, lalechet.' },
+  // ---- hollow
+  { id: 'kum', root: ['ק', 'ו', 'ם'], g: 'hollow', en: ['get up', 'got up', 'gets up'], f: {
+    inf: ['לָקוּם', 'לקום', 'lakum'], p1: ['קַמְתִּי', 'קמתי', 'kamti'], p3: ['קָם', 'קם', 'kam'],
+    pm: ['קָם', 'קם', 'kam'], pf: ['קָמָה', 'קמה', 'kama'], f1: ['אָקוּם', 'אקום', 'akum'], f3: ['יָקוּם', 'יקום', 'yakum'] },
+    fam: [['מָקוֹם', 'מקום', 'makom', 'place'], ['יְקוּם', 'יקום', 'yekum', 'universe']],
+    note: '“He got up” and “he gets up” are the same word: קָם.' },
+  { id: 'sim', root: ['שׂ', 'י', 'ם'], g: 'hollow', en: ['put', 'put', 'puts'], f: {
+    inf: ['לָשִׂים', 'לשים', 'lasim'], p1: ['שַׂמְתִּי', 'שמתי', 'samti'], p3: ['שָׂם', 'שם', 'sam'],
+    pm: ['שָׂם', 'שם', 'sam'], pf: ['שָׂמָה', 'שמה', 'sama'], f1: ['אָשִׂים', 'אשים', 'asim'], f3: ['יָשִׂים', 'ישים', 'yasim'] },
+    fam: [['מְשִׂימָה', 'משימה', 'mesima', 'task, mission'], ['הֲשָׂמָה', 'השמה', 'hasama', 'placement']],
+    note: '“He put” and “he puts” are the same word: שָׂם.' },
+  // ---- ends in ה
+  { id: 'kna', root: ['ק', 'נ', 'ה'], g: 'lh', en: ['buy', 'bought', 'buys'], f: {
+    inf: ['לִקְנוֹת', 'לקנות', 'liknot'], p1: ['קָנִיתִי', 'קניתי', 'kaniti'], p3: ['קָנָה', 'קנה', 'kana'],
+    pm: ['קוֹנֶה', 'קונה', 'kone'], pf: ['קוֹנָה', 'קונה', 'kona'], f1: ['אֶקְנֶה', 'אקנה', 'ekne'], f3: ['יִקְנֶה', 'יקנה', 'yikne'] },
+    fam: [['קַנְיוֹן', 'קניון', 'kanyon', 'shopping mall'], ['קְנִיָּה', 'קנייה', 'kniya', 'purchase']] },
+  { id: 'shta', root: ['שׁ', 'ת', 'ה'], g: 'lh', en: ['drink', 'drank', 'drinks'], f: {
+    inf: ['לִשְׁתּוֹת', 'לשתות', 'lishtot'], p1: ['שָׁתִיתִי', 'שתיתי', 'shatiti'], p3: ['שָׁתָה', 'שתה', 'shata'],
+    pm: ['שׁוֹתֶה', 'שותה', 'shote'], pf: ['שׁוֹתָה', 'שותה', 'shota'], f1: ['אֶשְׁתֶּה', 'אשתה', 'eshte'], f3: ['יִשְׁתֶּה', 'ישתה', 'yishte'] },
+    fam: [['שְׁתִיָּה', 'שתייה', 'shtiya', 'drinking'], ['מִשְׁתֶּה', 'משתה', 'mishte', 'feast']] },
+  { id: 'ra', root: ['ר', 'א', 'ה'], g: 'lh', en: ['see', 'saw', 'sees'], f: {
+    inf: ['לִרְאוֹת', 'לראות', "lir'ot"], p1: ['רָאִיתִי', 'ראיתי', "ra'iti"], p3: ['רָאָה', 'ראה', "ra'a"],
+    pm: ['רוֹאֶה', 'רואה', "ro'e"], pf: ['רוֹאָה', 'רואה', "ro'a"], f1: ['אֶרְאֶה', 'אראה', "er'e"], f3: ['יִרְאֶה', 'יראה', "yir'e"] },
+    fam: [['מַרְאָה', 'מראה', "mar'a", 'mirror'], ['רְאָיָה', 'ראיה', "re'aya", 'proof, evidence']] },
+];
+
+const RSLOTS = [
+  { id: 'inf', tense: 'Infinitive', en: v => 'to ' + v.en[0] },
+  { id: 'p1', tense: 'Past', en: v => 'I ' + v.en[1] },
+  { id: 'p3', tense: 'Past', en: v => 'he ' + v.en[1] },
+  { id: 'pm', tense: 'Present', en: v => 'he ' + v.en[2] },
+  { id: 'pf', tense: 'Present', en: v => 'she ' + v.en[2] },
+  { id: 'f1', tense: 'Future', en: v => 'I will ' + v.en[0] },
+  { id: 'f3', tense: 'Future', en: v => 'he will ' + v.en[0] },
+];
+// one object per verb form, shaped like a phrase-drill variant (he / pl / tr / en / tag) so speakBtn and finishQ work on it
+ROOTS.forEach(v => {
+  v.forms = {};
+  RSLOTS.forEach(s => {
+    const [he, pl, tr] = v.f[s.id];
+    v.forms[s.id] = { id: `r:${v.id}.${s.id}`, topic: 'roots', verb: v, slot: s, he, pl, tr, en: s.en(v), tag: s.tense };
+  });
+});
+
+const RMODES = [
+  { id: 'find-root', title: 'Find the root', sub: 'See a verb form, pick its three root letters' },
+  { id: 'which-form', title: 'Who and when?', sub: 'See a verb form, pick its person and tense' },
+  { id: 'make-form', title: 'Build the form', sub: 'See a root and a meaning, pick the right form' },
+];
+const RT = { group: LS.get('rGroup', 'all') };
+if (RT.group !== 'all' && !ROOT_GROUPS.some(g => g.id === RT.group)) RT.group = 'all';
+const rGroupOf = id => ROOT_GROUPS.find(g => g.id === id);
+const rPool = () => RT.group === 'all' ? ROOTS : ROOTS.filter(v => v.g === RT.group);
+const rootLabel = v => v.root.join('-');
+function rStat(mode) {
+  const all = DR.scores.roots || {}, list = mode ? [mode] : RMODES.map(m => m.id);
+  return list.reduce((a, id) => { const s = all[id]; if (s) { a.c += s.c || 0; a.n += s.n || 0; } return a; }, { c: 0, n: 0 });
+}
+
+/* ---------- root letters, highlighted ---------- */
+const FINAL_BASE = { 'ך': 'כ', 'ם': 'מ', 'ן': 'נ', 'ף': 'פ', 'ץ': 'צ' };
+const HE_LETTER = /[א-ת]/;
+const baseOf = ch => FINAL_BASE[ch] || ch;
+/** letters with their niqqud attached, so a letter and its marks are never split apart */
+function heClusters(s) {
+  const out = [];
+  for (const ch of s) {
+    if (HE_LETTER.test(ch) || !out.length) out.push({ t: ch, b: HE_LETTER.test(ch) ? baseOf(ch) : null });
+    else out[out.length - 1].t += ch;
+  }
+  return out;
+}
+/** which letters of a word belong to the root: the most root letters, in order, in the tightest span.
+    skip = leading letters that are a prefix, never root (the ל of the infinitive, the א / י of the future) */
+function rootMarks(word, root, skip = 0) {
+  const cl = heClusters(word), r = root.map(x => baseOf(x[0]));
+  let best = { score: -1, idx: [] };
+  const walk = (i, from, picked) => {
+    if (i === r.length) {
+      const score = picked.length * 100 - (picked.length ? picked[picked.length - 1] - picked[0] : 0);
+      if (score > best.score) best = { score, idx: picked };
+      return;
+    }
+    walk(i + 1, from, picked);                                  // this root letter has dropped out
+    for (let j = from; j < cl.length; j++) if (cl[j].b === r[i]) walk(i + 1, j + 1, picked.concat(j));
+  };
+  walk(0, skip, []);
+  return cl.map((c, j) => ({ t: c.t, root: best.idx.includes(j) }));
+}
+function rootWord(word, root, cls, skip) {
+  return h('span', { class: (cls ? cls + ' ' : '') + 'rw', lang: 'he', dir: 'rtl' },
+    rootMarks(word, root, skip).map(c => c.root ? h('b', { class: 'rl', text: c.t }) : c.t));
+}
+const heR = f => DR.niqqud ? f.he : f.pl;
+const rSkip = f => /^(inf|f1|f3)$/.test(f.slot.id) ? 1 : 0;
+const formWord = (f, text, cls) => rootWord(text, f.verb.root, cls, rSkip(f));
+// without niqqud some forms of one verb look the same (אוכל, ישב, קונה) — keep the dots on those so they stay tellable
+const rClash = f => RSLOTS.some(s => { const x = f.verb.forms[s.id]; return x.pl === f.pl && x.he !== f.he; });
+const heQ = f => (DR.niqqud || rClash(f)) ? f.he : f.pl;
+
+/* ---------- roots home: browse + pick a drill ---------- */
+function renderRoots(mode) {
+  if (!mode) return renderRootsHome();
+  if (!RMODES.some(m => m.id === mode)) { location.replace('#/drills/roots'); return; }
+  startRootSession(mode);
+}
+function verbCard(v) {
+  return h('details', { class: 'r-verb' },
+    h('summary', null,
+      h('span', { class: 'r-root', lang: 'he', dir: 'rtl', text: rootLabel(v) }),
+      h('span', { class: 'r-gloss', text: 'to ' + v.en[0] }),
+      h('span', { class: 'r-inf', lang: 'he', dir: 'rtl', text: heR(v.forms.inf) })),
+    h('div', { class: 'r-table' }, RSLOTS.map(s => {
+      const f = v.forms[s.id];
+      return h('div', { class: 'r-row' },
+        h('span', { class: 'r-lbl' }, h('small', { text: s.tense }), f.en),
+        h('span', { class: 'r-heb' }, formWord(f, heR(f)), h('span', { class: 'tr', text: f.tr })),
+        speakBtn(f));
+    })),
+    v.note && h('p', { class: 'r-note', text: v.note }),
+    h('div', { class: 'r-fam' }, h('small', { text: 'Same root' }),
+      v.fam.map(w => h('span', { class: 'r-famw' }, rootWord(DR.niqqud ? w[0] : w[1], v.root), h('span', { class: 'tr', text: w[2] }), h('span', { text: w[3] })))));
+}
+function renderRootsHome() {
+  dRoot.classList.toggle('hide-dtr', !DR.tr);
+  const groupChip = (id, label) => h('button', { class: 'chip', 'aria-pressed': String(RT.group === id), text: label,
+    onclick: () => { RT.group = id; LS.set('rGroup', id); renderRootsHome(); } });
+  const pool = rPool(), groups = ROOT_GROUPS.filter(g => RT.group === 'all' || g.id === RT.group);
+  mount(dRoot,
+    h('a', { class: 'back', href: '#/drills' }, icon('back'), 'Topics'),
+    h('div', { class: 'lesson-head' }, h('h1', null, 'Verb roots ', h('span', { class: 'he', lang: 'he', text: 'שָׁרָשִׁים', style: 'color:var(--accent);font-weight:500;margin-inline-start:.2em' }))),
+    h('p', { class: 'r-lede', text: 'Each verb is three root letters poured into a mold. All of these are Pa’al, the basic mold. Regular roots fill it exactly. The others bend it in a few predictable ways, sorted into groups below.' }),
+    h('div', { class: 'sec-h' }, h('h2', { text: 'Drill' }), h('small', { text: RT.group === 'all' ? `all ${pool.length} verbs` : `${pool.length} verbs · ${rGroupOf(RT.group).en}` })),
+    h('div', { class: 'd-opts r-groups', role: 'group', 'aria-label': 'Which verbs to drill' }, groupChip('all', 'All verbs'), ROOT_GROUPS.map(g => groupChip(g.id, g.en))),
+    h('div', { class: 'modes' }, RMODES.map(m => {
+      const s = rStat(m.id);
+      return h('a', { class: 'mode', href: '#/drills/roots/' + m.id },
+        h('strong', { text: m.title }), h('small', { text: m.sub }),
+        h('span', { class: 'pct' }, s.n ? Math.round(s.c / s.n * 100) + '%' : '—', h('small', { text: s.n ? `${s.c} / ${s.n}` : 'new' })));
+    })),
+    h('div', { class: 'sec-h' }, h('h2', { text: 'The verbs' }), h('small', { text: 'tap one to see every form · root letters in colour' })),
+    drillOptions(renderRootsHome),
+    groups.map(g => h('section', { class: 'r-group' },
+      h('div', { class: 'r-gh' }, h('strong', { text: g.en }), h('span', { class: 'he', lang: 'he', dir: 'rtl', text: g.he })),
+      h('p', { class: 'r-tip', text: g.tip }),
+      h('div', { class: 'r-verbs' }, ROOTS.filter(v => v.g === g.id).map(verbCard)))),
+    h('p', { class: 'r-src' }, 'Forms checked against ', h('a', { href: 'https://www.pealim.com', target: '_blank', rel: 'noopener', text: 'pealim.com' }), '.'));
+}
+
+/* ---------- a roots drill session (runs on DR.ses, so Next, the number keys and scoring are shared with phrase drills) ---------- */
+function startRootSession(mode) {
+  const seen = new Set();
+  const pool = rPool().flatMap(v => RSLOTS.map(s => v.forms[s.id])).filter(f => {   // קָם is both "he got up" and "he gets up": ask it once
+    const k = f.verb.id + '|' + f.he; if (seen.has(k)) return false; seen.add(k); return true;
+  });
+  const qs = shuffle(weightedPickN(pool, Math.min(10, pool.length), f => itemWeight(f.id, DR.items)));
+  DR.ses = { roots: true, topic: { id: 'roots', en: 'Verb roots' }, mode, qs: qs.map(v => ({ v })), i: 0, correct: 0, missed: [] };
+  renderQuestion();
+}
+function rootOpts(q) {
+  const f = q.v, v = f.verb;
+  if (DR.ses.mode === 'find-root') {
+    // the best wrong roots share letters with the word on screen, so the learner has to really find the three
+    const letters = new Set(heClusters(f.he).map(c => c.b));
+    const score = c => c.root.reduce((s, r) => s + (letters.has(baseOf(r[0])) ? 2 : 0), 0) + (c.g === v.g ? 1 : 0) + Math.random();
+    const others = ROOTS.filter(c => c !== v).map(c => ({ c, s: score(c) })).sort((a, b) => b.s - a.s).slice(0, 3).map(x => x.c);
+    q.opts = shuffle([v, ...others]); q.ans = v;
+    return;
+  }
+  // other forms of the same verb: the meaning is known, so the choice is all about person and tense
+  const out = [f];
+  for (const o of shuffle(RSLOTS.map(s => v.forms[s.id]))) {
+    if (out.length >= 4) break;
+    if (!out.some(x => x.he === o.he || x.en === o.en)) out.push(o);
+  }
+  q.opts = shuffle(out); q.ans = f;
+}
+function pickOpt(q, o) { if (q.done) return; q.picked = o; q.ok = o === (q.ans || q.v); finishQ(q); }
+function rootsBody(q) {
+  const mode = DR.ses.mode, f = q.v, v = f.verb;
+  if (!q.opts) rootOpts(q);
+  const prompt = mode === 'make-form'
+    ? h('div', { class: 'prompt' }, h('span', { class: 'lbl', text: 'Pick the form' }),
+        h('span', { class: 'r-root-big', lang: 'he', dir: 'rtl', text: rootLabel(v) }),
+        h('span', { class: 'en', text: f.en }), h('span', { class: 'tag', text: f.tag }))
+    : h('div', { class: 'prompt' }, h('span', { class: 'lbl', text: mode === 'find-root' ? 'Find the root' : 'Who and when?' }),
+        h('span', { class: 'he', lang: 'he', dir: 'rtl', text: heQ(f) }), h('span', { class: 'tr', text: f.tr }), speakBtn(f));
+  const opts = h('div', { class: 'opts' }, q.opts.map((o, i) => {
+    const cls = !q.done ? '' : o === q.ans ? ' right' : o === q.picked ? ' wrong' : ' dim';
+    const body = mode === 'find-root'
+      ? h('span', { class: 't' }, h('span', { class: 'r-opt-root', lang: 'he', dir: 'rtl', text: rootLabel(o) }), q.done && h('small', { class: 'r-opt-gloss', text: 'to ' + o.en[0] }))
+      : mode === 'which-form'
+        ? h('span', { class: 't', text: o.en })
+        : h('span', { class: 't' }, h('span', { class: 'he', lang: 'he', dir: 'rtl', text: heQ(o) }), h('small', { class: 'tr', text: o.tr }));
+    return h('button', { class: 'opt' + cls, disabled: q.done, onclick: () => pickOpt(q, o) }, h('span', { class: 'n', text: String(i + 1) }), body);
+  }));
+  return [prompt, opts];
+}
+function rootsFeedback(q) {
+  const f = q.v, v = f.verb, g = rGroupOf(v.g), ses = DR.ses;
+  return [
+    h('div', { class: 'fb ' + (q.ok ? 'ok' : 'no') },
+      h('div', { class: 'fb-h' }, icon(q.ok ? 'check' : 'close'), q.ok ? 'Correct' : 'Not quite', speakBtn(f)),
+      formWord(f, f.he, 'he'),
+      h('span', { class: 'fb-tr', text: f.tr }),
+      h('span', { class: 'en' }, f.en, ' ', h('span', { class: 'tag', text: f.tag })),
+      h('p', { class: 'r-why' }, 'Root ', h('span', { class: 'r-root-inl', lang: 'he', dir: 'rtl', text: rootLabel(v) }), ` (to ${v.en[0]}) · ${g.en}.`, !q.ok && ' ' + g.tip),
+      !q.ok && v.note && h('p', { class: 'r-why', text: v.note })),
+    h('div', { class: 'next-bar' }, h('button', { class: 'btn primary big', id: 'd-next', onclick: nextQ, text: ses.i + 1 >= ses.qs.length ? 'See results' : 'Next' })),
+  ];
+}
+function renderRootsResult() {
+  const ses = DR.ses, n = ses.qs.length, pct = n ? Math.round(ses.correct / n * 100) : 0;
+  const [he, en] = cheer(pct), mode = RMODES.find(m => m.id === ses.mode);
+  if (n && !ses.rewarded) { ses.rewarded = true; addMerits(10 + ses.correct); markActive(); }
+  mount(dRoot,
+    h('div', { class: 'result' },
+      h('p', { class: 'eyebrow', text: `Verb roots · ${mode.title}` }),
+      h('div', { class: 'score', text: `${ses.correct}/${n}` }),
+      h('span', { class: 'he', lang: 'he', text: he }), h('p', { text: en })),
+    ses.missed.length ? [
+      h('div', { class: 'sec-h' }, h('h2', { text: 'Worth another look' })),
+      h('ul', { class: 'sents' }, ses.missed.map(f => h('li', { class: 'sent' },
+        h('span', { class: 'sent-en' }, f.en, ' ', h('span', { class: 'tag', text: f.tag })),
+        h('div', { class: 'form' }, speakBtn(f), formWord(f, f.he, 'he'),
+          h('span', { class: 'sub' }, h('span', { class: 'fb-tr', text: f.tr + ' · root' }), h('span', { class: 'r-root-inl', lang: 'he', dir: 'rtl', text: rootLabel(f.verb) })))))),
+    ] : null,
+    h('div', { class: 'result-actions' },
+      h('button', { class: 'btn primary big', id: 'd-again', text: 'Go again', onclick: () => startRootSession(ses.mode) }),
+      h('a', { class: 'btn big', href: '#/drills/roots', text: 'Back to verb roots' }),
+      h('a', { class: 'btn big ghost', href: '#/drills', text: 'All topics' })));
+  window.scrollTo(0, 0);
+}
+
+/* =====================================================================
    ROUTING — #/read · #/read/<lesson | practice | fluency | alphabet | record>
              #/listen · #/listen/<lesson> · #/listen/<lesson>/review
              #/drills · #/drills/<topic> · #/drills/<topic>/<mode>
+             #/drills/roots · #/drills/roots/<find-root | which-form | make-form>
    ===================================================================== */
 const VIEWS = { library: '#v-library', lesson: '#v-lesson', review: '#v-review', drills: '#v-drills', read: '#v-read' };
 const NAV = { read: '#/read', listen: '#/listen', drills: '#/drills' };
@@ -2991,7 +3420,7 @@ document.addEventListener('keydown', e => {
       if (k === 'Enter' && !onControl) checkBuild(q);
       else if (k === 'Backspace' && q.answer.length) { q.answer.pop(); renderQuestion(); }
       else used = false;
-    } else if (/^[1-4]$/.test(k) && q.opts && q.opts[+k - 1]) { const o = q.opts[+k - 1]; q.picked = o; q.ok = o === q.v; finishQ(q); }
+    } else if (/^[1-4]$/.test(k) && q.opts && q.opts[+k - 1]) { pickOpt(q, q.opts[+k - 1]); }
     else used = false;
   } else if (S.view === 'read' && RD.run && RD.run.i < RD.run.ex.length) {
     const r = RD.run, ex = r.ex[r.i];
