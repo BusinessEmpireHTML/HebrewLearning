@@ -8,6 +8,8 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Ozen">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="description" content="Ozen — a Hebrew companion: learn to read with niqqud, pin flashcards to moments in your own lesson audio, and drill everyday phrases.">
 <title>Ozen — Hebrew reading and listening companion</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2064%2064'%3E%3Crect%20width%3D'64'%20height%3D'64'%20rx%3D'14'%20fill%3D'%231B1915'%2F%3E%3Ctext%20x%3D'32'%20y%3D'47'%20font-size%3D'42'%20font-weight%3D'700'%20text-anchor%3D'middle'%20fill%3D'%23E6B450'%20font-family%3D'Frank%20Ruhl%20Libre%2CTimes%20New%20Roman%2Cserif'%3E%D7%90%3C%2Ftext%3E%3C%2Fsvg%3E">
@@ -136,6 +138,7 @@ body.has-player .view{padding-bottom:calc(196px + env(safe-area-inset-bottom))}
 .lesson-text small em{color:var(--bad);font-style:normal;font-weight:600}
 .backup{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
 #storage{margin-top:12px;font-size:13px}
+.offline-note{margin-top:12px;padding:11px 13px;border-radius:12px;background:var(--accent-soft);color:var(--ink-2);font-size:13.5px}
 
 /* ---------- lesson + timeline ---------- */
 .lesson-head{padding:8px 0 6px}
@@ -377,6 +380,9 @@ dialog::backdrop{background:rgba(14,13,11,.62)}
 .r-gloss{font-weight:600}
 .r-inf{font:500 calc(22px*var(--hs))/1.4 var(--f-he)}
 .r-table{margin:0 14px;border-top:1px solid var(--rule)}
+.r-seg{margin:10px 0 2px}
+.r-forms{margin-top:-4px;align-items:center}
+.r-core-hint{flex-basis:100%;color:var(--ink-2);font-size:13px}
 .r-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--rule)}
 .r-lbl{font-weight:600;font-size:14.5px}
 .r-lbl small{display:block;font:600 10.5px/1.3 var(--f-ui);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3)}
@@ -526,13 +532,14 @@ a.lz:active .seal{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--sunk)}
       </div>
       <div class="sec-h"><h2>Library</h2><small id="lib-count"></small></div>
       <ul class="lessons" id="lessons"></ul>
-      <div class="sec-h"><h2>Backup</h2><small>cards only — audio isn’t included</small></div>
+      <div class="sec-h"><h2>Backup</h2><small>cards, progress, scores and settings · not audio</small></div>
       <div class="backup">
-        <button class="btn" id="export"><span class="ic" data-ic="download"></span>Export cards (JSON)</button>
+        <button class="btn" id="export"><span class="ic" data-ic="download"></span>Export backup</button>
         <button class="btn ghost" id="import"><span class="ic" data-ic="upload"></span>Import…</button>
         <input type="file" id="import-file" accept=".json,application/json" hidden>
       </div>
       <p class="muted" id="storage"></p>
+      <div id="offline"></div>
     </section>
 
     <!-- ============ LISTEN: one lesson ============ -->
@@ -1493,7 +1500,7 @@ async function renderLibrary() {
           h('small', null, plural(n, 'card'), l.duration ? ' · ' + fmt(l.duration) : '', d ? [' · ', h('b', { text: d + ' to review' })] : '', !l.hasAudio ? [' · ', h('em', { text: 'no audio yet' })] : ''))),
       h('button', { class: 'icon-btn', 'aria-label': `Options for ${l.name}`, onclick: () => lessonMenu(l) }, icon('more'))));
   });
-  $('#export').disabled = !cards.length;
+  mount($('#offline'), offlineNote());
   const st = $('#storage');
   st.textContent = '';
   if (navigator.storage && navigator.storage.estimate) {
@@ -2046,34 +2053,55 @@ async function grade(ok) {
 /* =====================================================================
    BACKUP — export / import all cards as JSON
    ===================================================================== */
-async function exportCards() {
+// settings travel with a backup; progress lives in RD.p (reading), DR.scores and DR.items (drills)
+const SETTING_KEYS = ['theme', 'hs', 'show', 'speed', 'kb', 'rvMode', 'dNiqqud', 'dTr', 'dAuto', 'dVoiceNiqqud', 'rGroup', 'rForms', 'rTense'];
+async function exportBackup() {
   const [lessons, cards] = await Promise.all([DB.all('lessons'), DB.all('cards')]);
+  const settings = {};
+  SETTING_KEYS.forEach(k => { const v = LS.get(k, undefined); if (v !== undefined) settings[k] = v; });
   const data = {
-    app: 'ozen', kind: 'cards-backup', version: 1, exportedAt: new Date().toISOString(),
+    app: 'ozen', kind: 'backup', version: 2, exportedAt: new Date().toISOString(),
     lessons: lessons.map(l => ({
       id: l.id, name: l.name, fileName: l.fileName || null, duration: l.duration || 0,
       cards: sortCards(cards.filter(c => c.lessonId === l.id)).map(c => ({
         id: c.id, start: c.start, end: c.end, en: c.en || '', tr: c.tr || '', he: c.he || '', note: c.note || '',
         box: c.box || 0, due: c.due || 0, createdAt: c.createdAt || 0 })),
     })).filter(l => l.cards.length),
+    progress: { read: RD.p, scores: DR.scores, drillItems: DR.items },
+    settings,
   };
   const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
-  const a = h('a', { href: url, download: `ozen-cards-${new Date().toISOString().slice(0, 10)}.json` });
+  const a = h('a', { href: url, download: `ozen-backup-${new Date().toISOString().slice(0, 10)}.json` });
   document.body.append(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 4000);
   const n = data.lessons.reduce((s, l) => s + l.cards.length, 0);
-  toast(`Exported ${plural(n, 'card')} from ${plural(data.lessons.length, 'lesson')}`);
+  toast(`Backed up ${plural(n, 'card')}, ${plural(RD.p.completed.length, 'reading lesson')} and every score`);
 }
-async function importCards(file) {
+/** Restores a backup (version 1 = cards only, version 2 = cards, progress and settings). Nothing is overwritten:
+    cards merge by id, progress keeps the better of the two, settings only fill in what this device hasn't set. */
+async function importBackup(file) {
   let data;
   try { data = JSON.parse(await file.text()); } catch (e) { toast('That file isn’t valid JSON'); return; }
-  if (!data || !Array.isArray(data.lessons)) { toast('That doesn’t look like an Ozen card backup'); return; }
+  const isObj = x => !!x && typeof x === 'object' && !Array.isArray(x);
+  if (!isObj(data) || (!Array.isArray(data.lessons) && !isObj(data.progress))) { toast('That doesn’t look like an Ozen backup'); return; }
+  const got = [];
+  if (Array.isArray(data.lessons)) {
+    const { nCards, nNew } = await importCardsFrom(data.lessons);
+    if (nCards) got.push(plural(nCards, 'card') + (nNew ? ` (${plural(nNew, 'lesson')} waiting for audio)` : ''));
+  }
+  if (isObj(data.progress)) got.push(...mergeProgress(data.progress));
+  if (isObj(data.settings)) applySettings(data.settings);
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+  toast(got.length ? 'Restored ' + got.join(' · ') : 'Nothing new in that backup', 4200);
+  if (S.view === 'library' || S.view === 'read' || S.view === 'drills') route();
+}
+async function importCardsFrom(list) {
   const lessons = await DB.all('lessons'), existing = await DB.all('cards');
   const byId = new Map(existing.map(c => [c.id, c]));
   const num = (v, d) => (typeof v === 'number' && isFinite(v) ? v : d), str = v => (typeof v === 'string' ? v : '');
   let nCards = 0, nNew = 0;
-  for (const L of data.lessons) {
+  for (const L of list) {
     if (!L || !Array.isArray(L.cards) || !L.cards.length) continue;
     let lesson = lessons.find(l => l.id === L.id) || lessons.find(l => l.name === L.name) || (L.fileName && lessons.find(l => l.fileName === L.fileName));
     if (!lesson) {
@@ -2097,8 +2125,69 @@ async function importCards(file) {
     nCards += batch.length;
   }
   if (cur.lesson) cur.cards = sortCards(await DB.cardsOf(cur.lesson.id));
-  toast(nCards ? `Imported ${plural(nCards, 'card')}${nNew ? ` · ${plural(nNew, 'lesson')} waiting for audio` : ''}` : 'No cards found in that file', 4200);
-  renderLibrary();
+  return { nCards, nNew };
+}
+function mergeProgress(src) {
+  const isObj = x => !!x && typeof x === 'object' && !Array.isArray(x), num = v => (typeof v === 'number' && isFinite(v) && v > 0 ? v : 0);
+  const stat = v => ({ seen: num(v.seen), correct: Math.min(num(v.correct), num(v.seen)) });
+  const got = [];
+  if (isObj(src.read)) {
+    const r = src.read, p = RD.p, before = p.completed.length;
+    const done = new Set(p.completed.concat(Array.isArray(r.completed) ? r.completed : []));
+    p.completed = CURRICULUM.map(l => l.id).filter(id => done.has(id));
+    p.xp = Math.max(num(p.xp), num(r.xp));
+    p.bestStreak = Math.max(num(p.bestStreak), num(r.bestStreak));
+    p.fluencyBest = Math.max(num(p.fluencyBest), num(r.fluencyBest));
+    if (typeof r.lastActiveDate === 'string' && /^\d{4}-\d\d-\d\d$/.test(r.lastActiveDate)
+      && (!p.lastActiveDate || r.lastActiveDate > p.lastActiveDate || (r.lastActiveDate === p.lastActiveDate && num(r.streak) > num(p.streak)))) {
+      p.lastActiveDate = r.lastActiveDate; p.streak = num(r.streak);
+    }
+    if (isObj(r.reviewStats)) for (const [k, v] of Object.entries(r.reviewStats)) if (isObj(v) && num(v.seen) > num((p.reviewStats[k] || {}).seen)) p.reviewStats[k] = stat(v);
+    rdSave();
+    got.push(p.completed.length > before ? `${plural(p.completed.length - before, 'reading lesson')} unsealed` : 'reading progress');
+  }
+  if (isObj(src.scores)) {
+    for (const [t, modes] of Object.entries(src.scores)) if (isObj(modes)) for (const [m, v] of Object.entries(modes)) {
+      if (isObj(v) && num(v.n) > num(((DR.scores[t] || {})[m] || {}).n)) (DR.scores[t] = DR.scores[t] || {})[m] = { c: Math.min(num(v.c), num(v.n)), n: num(v.n), last: num(v.last) };
+    }
+    LS.set('scores', DR.scores);
+    got.push('drill scores');
+  }
+  if (isObj(src.drillItems)) {
+    for (const [k, v] of Object.entries(src.drillItems)) if (isObj(v) && num(v.seen) > num((DR.items[k] || {}).seen)) DR.items[k] = stat(v);
+    LS.set('dItems', DR.items);
+  }
+  return got;
+}
+const SETTING_OK = {
+  theme: v => v === 'light' || v === 'dark', hs: v => [0.85, 1, 1.2].includes(v), speed: v => SPEEDS.includes(v), rvMode: v => ['en', 'audio', 'he'].includes(v),
+  show: v => !!v && typeof v === 'object' && !Array.isArray(v), rGroup: v => v === 'all' || ROOT_GROUPS.some(g => g.id === v), rForms: v => v === 'all' || v === 'core',
+  rTense: v => TENSES.includes(v), kb: v => typeof v === 'boolean', dNiqqud: v => typeof v === 'boolean', dTr: v => typeof v === 'boolean',
+  dAuto: v => typeof v === 'boolean', dVoiceNiqqud: v => typeof v === 'boolean',
+};
+function applySettings(src) {
+  let changed = false;
+  for (const k of SETTING_KEYS) {
+    if (!(k in src) || !SETTING_OK[k](src[k])) continue;
+    let mine = null; try { mine = localStorage.getItem('ozen.' + k); } catch (e) { /* storage off */ }
+    if (mine == null) { LS.set(k, src[k]); changed = true; }
+  }
+  if (!changed) return;
+  const t = LS.get('theme', null); if (t) { root.dataset.theme = t; paintTheme(); }
+  applyHs();
+  Object.assign(S.show, LS.get('show', {}));
+  if (LS.get('speed', null) != null) setSpeed(LS.get('speed', 1));
+  ED.kbOn = LS.get('kb', true); RV.mode = LS.get('rvMode', 'en');
+  Object.assign(DR, { niqqud: LS.get('dNiqqud', true), tr: LS.get('dTr', true), auto: LS.get('dAuto', true), voiceNiqqud: LS.get('dVoiceNiqqud', true) });
+  Object.assign(RT, { group: LS.get('rGroup', 'all'), forms: LS.get('rForms', 'all'), tense: LS.get('rTense', 'Past') });
+}
+/** where the app stands on offline use; null when opened as a plain file */
+function offlineNote() {
+  if (!/^https?:$/.test(location.protocol)) return null;
+  const installed = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  const ready = !!(navigator.serviceWorker && navigator.serviceWorker.controller);
+  return h('p', { class: 'offline-note' }, installed ? 'Installed on this device. Works offline.'
+    : (ready ? 'Works offline in this browser. ' : '') + 'Add Ozen to your Home Screen (on iPhone: Share → Add to Home Screen) so it opens like an app, works offline, and Safari keeps your lessons even after weeks away.');
 }
 
 /* =====================================================================
@@ -2610,7 +2699,12 @@ function renderRecord() {
       h('span', { class: 'he', lang: 'he', text: w.isVowel ? LETTERS.alef.char + w.it.mark : w.it.char }),
       h('span', null, h('strong', { text: w.it.name }), h('small', { text: `${Math.round(w.acc * 100)}% right · ${plural(w.seen, 'try').replace('trys', 'tries')}` })))))
       : h('p', { class: 'muted', text: 'Nothing to flag yet — keep going and this will list the letters and vowels you miss most.' }),
-    weak.length && h('div', { class: 'result-actions' }, h('a', { class: 'btn primary big', href: '#/read/practice', text: 'Practice weak spots' })));
+    weak.length > 0 && h('div', { class: 'result-actions' }, h('a', { class: 'btn primary big', href: '#/read/practice', text: 'Practice weak spots' })),
+    h('div', { class: 'sec-h' }, h('h2', { text: 'Backup' }), h('small', { text: 'everything here, plus your cards · not audio' })),
+    h('div', { class: 'backup' },
+      h('button', { class: 'btn', id: 'rec-export', onclick: exportBackup }, icon('download'), 'Export backup'),
+      h('button', { class: 'btn ghost', onclick: () => $('#import-file').click() }, icon('upload'), 'Import…')),
+    offlineNote());
 }
 
 /* =====================================================================
@@ -2685,7 +2779,7 @@ function renderDrillHome() {
       const s = rStat(), pct = s.n ? Math.round(s.c / s.n * 100) : 0;
       return h('a', { class: 'topic r-card', href: '#/drills/roots' },
         h('span', { class: 'he', lang: 'he', dir: 'rtl', text: 'א-כ-ל' }),
-        h('span', null, h('strong', { text: `${ROOTS.length} Pa’al verbs, three drills` }),
+        h('span', null, h('strong', { text: `${ROOTS.length} verbs · Pa’al, Pi’el, Hif’il` }),
           h('small', { text: s.n ? `${pct}% right · ${s.n} answered` : 'Find the root, read the tense, build the form' })),
         h('span', { class: 'meter' }, h('i', { style: `width:${pct}%` })));
     })(),
@@ -2869,11 +2963,13 @@ function renderResult() {
 }
 
 /* =====================================================================
-   VERB ROOTS — 29 Pa'al verbs. Every form and family word was copied
-   from its pealim.com conjugation page (Nov 2026).
-   Forms are [pointed, unpointed (Pealim's full spelling), translit].
-   Slots: inf · p1 (I, past) · p3 (he, past) · pm / pf (present,
-   m. / f. singular) · f1 (I, future) · f3 (he, future).
+   VERB ROOTS — 41 verbs in three binyanim, 20 forms each.
+   The seven core forms of the 29 Pa'al verbs (inf · I / he past ·
+   he / she present · I / he future) and every family word were copied
+   from pealim.com (Nov 2026). The other forms, and the Pi'el and Hif'il
+   verbs, come from the standard paradigms; those paradigm templates
+   reproduce all 203 Pealim forms exactly (pointing, spelling, translit).
+   Forms are [pointed, unpointed (full spelling), translit].
    Family words come from each verb's "See also" list on Pealim.
    ===================================================================== */
 const ROOT_GROUPS = [
@@ -2895,160 +2991,397 @@ const ROOT_GROUPS = [
     tip: 'Only two letters show in the past and present: kam, sam. The middle letter comes back as a vowel in the future and the infinitive: yakum, lasim.' },
   { id: 'lh', en: 'Ends in ה', he: 'ל״ה',
     tip: 'The ה only marks a vowel: kana, kone, yikne, liknot. Before a past ending it turns into י: kaniti, shatiti, ra’iti.' },
+  { id: 'piel', en: 'Pi’el', he: 'פִּעֵל',
+    tip: 'A second mold. The middle root letter is doubled (it carries a dagesh), the past starts with an i, and the present, future and infinitive put a short e before the first root letter: diber, medaber, yedaber, ledaber. A Pi’el verb is often the active or busier cousin of a Pa’al one: לָמַד learn, לִמֵּד teach.' },
+  { id: 'hifil', en: 'Hif’il', he: 'הִפְעִיל',
+    tip: 'The “make it happen” mold. An ee sound, written with a י, sits before the last root letter: hizmin, mazmin, yazmin, lehazmin. The past starts with הִ-, the present with מַ-, and the future prefixes take an a. Before a past ending the י drops out: hizmanti, hizmanta.' },
 ];
 
 const ROOTS = [
-  // ---- regular
+  // ---- Regular
   { id: 'ktv', root: ['כ', 'ת', 'ב'], g: 'regular', en: ['write', 'wrote', 'writes'], f: {
-    inf: ['לִכְתֹּב', 'לכתוב', 'lichtov'], p1: ['כָּתַבְתִּי', 'כתבתי', 'katavti'], p3: ['כָּתַב', 'כתב', 'katav'],
-    pm: ['כּוֹתֵב', 'כותב', 'kotev'], pf: ['כּוֹתֶבֶת', 'כותבת', 'kotevet'], f1: ['אֶכְתֹּב', 'אכתוב', 'echtov'], f3: ['יִכְתֹּב', 'יכתוב', 'yichtov'] },
+    inf: ['לִכְתֹּב', 'לכתוב', 'lichtov'],
+    p1: ['כָּתַבְתִּי', 'כתבתי', 'katavti'], p2m: ['כָּתַבְתָּ', 'כתבת', 'katavta'], p2f: ['כָּתַבְתְּ', 'כתבת', 'katavt'], p3: ['כָּתַב', 'כתב', 'katav'],
+    p3f: ['כָּתְבָה', 'כתבה', 'katva'], p1p: ['כָּתַבְנוּ', 'כתבנו', 'katavnu'], p2p: ['כְּתַבְתֶּם', 'כתבתם', 'ktavtem'], p3p: ['כָּתְבוּ', 'כתבו', 'katvu'],
+    pm: ['כּוֹתֵב', 'כותב', 'kotev'], pf: ['כּוֹתֶבֶת', 'כותבת', 'kotevet'], pmp: ['כּוֹתְבִים', 'כותבים', 'kotvim'], pfp: ['כּוֹתְבוֹת', 'כותבות', 'kotvot'],
+    f1: ['אֶכְתֹּב', 'אכתוב', 'echtov'], f2m: ['תִּכְתֹּב', 'תכתוב', 'tichtov'], f2f: ['תִּכְתְּבִי', 'תכתבי', 'tichtevi'], f3: ['יִכְתֹּב', 'יכתוב', 'yichtov'],
+    f1p: ['נִכְתֹּב', 'נכתוב', 'nichtov'], f2p: ['תִּכְתְּבוּ', 'תכתבו', 'tichtevu'], f3p: ['יִכְתְּבוּ', 'יכתבו', 'yichtevu'] },
     fam: [['כַּתָּב', 'כתב', 'katav', 'reporter'], ['הַכְתָּבָה', 'הכתבה', 'hachtava', 'dictation']] },
   { id: 'shmr', root: ['שׁ', 'מ', 'ר'], g: 'regular', en: ['guard', 'guarded', 'guards'], f: {
-    inf: ['לִשְׁמֹר', 'לשמור', 'lishmor'], p1: ['שָׁמַרְתִּי', 'שמרתי', 'shamarti'], p3: ['שָׁמַר', 'שמר', 'shamar'],
-    pm: ['שׁוֹמֵר', 'שומר', 'shomer'], pf: ['שׁוֹמֶרֶת', 'שומרת', 'shomeret'], f1: ['אֶשְׁמֹר', 'אשמור', 'eshmor'], f3: ['יִשְׁמֹר', 'ישמור', 'yishmor'] },
+    inf: ['לִשְׁמֹר', 'לשמור', 'lishmor'],
+    p1: ['שָׁמַרְתִּי', 'שמרתי', 'shamarti'], p2m: ['שָׁמַרְתָּ', 'שמרת', 'shamarta'], p2f: ['שָׁמַרְתְּ', 'שמרת', 'shamart'], p3: ['שָׁמַר', 'שמר', 'shamar'],
+    p3f: ['שָׁמְרָה', 'שמרה', 'shamra'], p1p: ['שָׁמַרְנוּ', 'שמרנו', 'shamarnu'], p2p: ['שְׁמַרְתֶּם', 'שמרתם', 'shmartem'], p3p: ['שָׁמְרוּ', 'שמרו', 'shamru'],
+    pm: ['שׁוֹמֵר', 'שומר', 'shomer'], pf: ['שׁוֹמֶרֶת', 'שומרת', 'shomeret'], pmp: ['שׁוֹמְרִים', 'שומרים', 'shomrim'], pfp: ['שׁוֹמְרוֹת', 'שומרות', 'shomrot'],
+    f1: ['אֶשְׁמֹר', 'אשמור', 'eshmor'], f2m: ['תִּשְׁמֹר', 'תשמור', 'tishmor'], f2f: ['תִּשְׁמְרִי', 'תשמרי', 'tishmeri'], f3: ['יִשְׁמֹר', 'ישמור', 'yishmor'],
+    f1p: ['נִשְׁמֹר', 'נשמור', 'nishmor'], f2p: ['תִּשְׁמְרוּ', 'תשמרו', 'tishmeru'], f3p: ['יִשְׁמְרוּ', 'ישמרו', 'yishmeru'] },
     fam: [['מִשְׁמֶרֶת', 'משמרת', 'mishmeret', 'shift (at work)'], ['מִשְׁמָר', 'משמר', 'mishmar', 'guard, watch']] },
   { id: 'sgr', root: ['ס', 'ג', 'ר'], g: 'regular', en: ['close', 'closed', 'closes'], f: {
-    inf: ['לִסְגֹּר', 'לסגור', 'lisgor'], p1: ['סָגַרְתִּי', 'סגרתי', 'sagarti'], p3: ['סָגַר', 'סגר', 'sagar'],
-    pm: ['סוֹגֵר', 'סוגר', 'soger'], pf: ['סוֹגֶרֶת', 'סוגרת', 'sogeret'], f1: ['אֶסְגֹּר', 'אסגור', 'esgor'], f3: ['יִסְגֹּר', 'יסגור', 'yisgor'] },
+    inf: ['לִסְגֹּר', 'לסגור', 'lisgor'],
+    p1: ['סָגַרְתִּי', 'סגרתי', 'sagarti'], p2m: ['סָגַרְתָּ', 'סגרת', 'sagarta'], p2f: ['סָגַרְתְּ', 'סגרת', 'sagart'], p3: ['סָגַר', 'סגר', 'sagar'],
+    p3f: ['סָגְרָה', 'סגרה', 'sagra'], p1p: ['סָגַרְנוּ', 'סגרנו', 'sagarnu'], p2p: ['סְגַרְתֶּם', 'סגרתם', 'sgartem'], p3p: ['סָגְרוּ', 'סגרו', 'sagru'],
+    pm: ['סוֹגֵר', 'סוגר', 'soger'], pf: ['סוֹגֶרֶת', 'סוגרת', 'sogeret'], pmp: ['סוֹגְרִים', 'סוגרים', 'sogrim'], pfp: ['סוֹגְרוֹת', 'סוגרות', 'sogrot'],
+    f1: ['אֶסְגֹּר', 'אסגור', 'esgor'], f2m: ['תִּסְגֹּר', 'תסגור', 'tisgor'], f2f: ['תִּסְגְּרִי', 'תסגרי', 'tisgeri'], f3: ['יִסְגֹּר', 'יסגור', 'yisgor'],
+    f1p: ['נִסְגֹּר', 'נסגור', 'nisgor'], f2p: ['תִּסְגְּרוּ', 'תסגרו', 'tisgeru'], f3p: ['יִסְגְּרוּ', 'יסגרו', 'yisgeru'] },
     fam: [['מִסְגֶּרֶת', 'מסגרת', 'misgeret', 'frame'], ['הֶסְגֵּר', 'הסגר', 'hesger', 'closure, lockdown']] },
   { id: 'zkr', root: ['ז', 'כ', 'ר'], g: 'regular', en: ['remember', 'remembered', 'remembers'], f: {
-    inf: ['לִזְכֹּר', 'לזכור', 'lizkor'], p1: ['זָכַרְתִּי', 'זכרתי', 'zacharti'], p3: ['זָכַר', 'זכר', 'zachar'],
-    pm: ['זוֹכֵר', 'זוכר', 'zocher'], pf: ['זוֹכֶרֶת', 'זוכרת', 'zocheret'], f1: ['אֶזְכֹּר', 'אזכור', 'ezkor'], f3: ['יִזְכֹּר', 'יזכור', 'yizkor'] },
+    inf: ['לִזְכֹּר', 'לזכור', 'lizkor'],
+    p1: ['זָכַרְתִּי', 'זכרתי', 'zacharti'], p2m: ['זָכַרְתָּ', 'זכרת', 'zacharta'], p2f: ['זָכַרְתְּ', 'זכרת', 'zachart'], p3: ['זָכַר', 'זכר', 'zachar'],
+    p3f: ['זָכְרָה', 'זכרה', 'zachra'], p1p: ['זָכַרְנוּ', 'זכרנו', 'zacharnu'], p2p: ['זְכַרְתֶּם', 'זכרתם', 'zchartem'], p3p: ['זָכְרוּ', 'זכרו', 'zachru'],
+    pm: ['זוֹכֵר', 'זוכר', 'zocher'], pf: ['זוֹכֶרֶת', 'זוכרת', 'zocheret'], pmp: ['זוֹכְרִים', 'זוכרים', 'zochrim'], pfp: ['זוֹכְרוֹת', 'זוכרות', 'zochrot'],
+    f1: ['אֶזְכֹּר', 'אזכור', 'ezkor'], f2m: ['תִּזְכֹּר', 'תזכור', 'tizkor'], f2f: ['תִּזְכְּרִי', 'תזכרי', 'tizkeri'], f3: ['יִזְכֹּר', 'יזכור', 'yizkor'],
+    f1p: ['נִזְכֹּר', 'נזכור', 'nizkor'], f2p: ['תִּזְכְּרוּ', 'תזכרו', 'tizkeru'], f3p: ['יִזְכְּרוּ', 'יזכרו', 'yizkeru'] },
     fam: [['זִכָּרוֹן', 'זיכרון', 'zikaron', 'memory'], ['זְכִירָה', 'זכירה', 'zchira', 'remembering']] },
   { id: 'shvr', root: ['שׁ', 'ב', 'ר'], g: 'regular', en: ['break', 'broke', 'breaks'], f: {
-    inf: ['לִשְׁבֹּר', 'לשבור', 'lishbor'], p1: ['שָׁבַרְתִּי', 'שברתי', 'shavarti'], p3: ['שָׁבַר', 'שבר', 'shavar'],
-    pm: ['שׁוֹבֵר', 'שובר', 'shover'], pf: ['שׁוֹבֶרֶת', 'שוברת', 'shoveret'], f1: ['אֶשְׁבֹּר', 'אשבור', 'eshbor'], f3: ['יִשְׁבֹּר', 'ישבור', 'yishbor'] },
+    inf: ['לִשְׁבֹּר', 'לשבור', 'lishbor'],
+    p1: ['שָׁבַרְתִּי', 'שברתי', 'shavarti'], p2m: ['שָׁבַרְתָּ', 'שברת', 'shavarta'], p2f: ['שָׁבַרְתְּ', 'שברת', 'shavart'], p3: ['שָׁבַר', 'שבר', 'shavar'],
+    p3f: ['שָׁבְרָה', 'שברה', 'shavra'], p1p: ['שָׁבַרְנוּ', 'שברנו', 'shavarnu'], p2p: ['שְׁבַרְתֶּם', 'שברתם', 'shvartem'], p3p: ['שָׁבְרוּ', 'שברו', 'shavru'],
+    pm: ['שׁוֹבֵר', 'שובר', 'shover'], pf: ['שׁוֹבֶרֶת', 'שוברת', 'shoveret'], pmp: ['שׁוֹבְרִים', 'שוברים', 'shovrim'], pfp: ['שׁוֹבְרוֹת', 'שוברות', 'shovrot'],
+    f1: ['אֶשְׁבֹּר', 'אשבור', 'eshbor'], f2m: ['תִּשְׁבֹּר', 'תשבור', 'tishbor'], f2f: ['תִּשְׁבְּרִי', 'תשברי', 'tishberi'], f3: ['יִשְׁבֹּר', 'ישבור', 'yishbor'],
+    f1p: ['נִשְׁבֹּר', 'נשבור', 'nishbor'], f2p: ['תִּשְׁבְּרוּ', 'תשברו', 'tishberu'], f3p: ['יִשְׁבְּרוּ', 'ישברו', 'yishberu'] },
     fam: [['שֶׁבֶר', 'שבר', 'shever', 'fracture; fraction'], ['מַשְׁבֵּר', 'משבר', 'mashber', 'crisis']] },
   { id: 'pgsh', root: ['פ', 'ג', 'שׁ'], g: 'regular', en: ['meet', 'met', 'meets'], f: {
-    inf: ['לִפְגֹּשׁ', 'לפגוש', 'lifgosh'], p1: ['פָּגַשְׁתִּי', 'פגשתי', 'pagashti'], p3: ['פָּגַשׁ', 'פגש', 'pagash'],
-    pm: ['פּוֹגֵשׁ', 'פוגש', 'pogesh'], pf: ['פּוֹגֶשֶׁת', 'פוגשת', 'pogeshet'], f1: ['אֶפְגֹּשׁ', 'אפגוש', 'efgosh'], f3: ['יִפְגֹּשׁ', 'יפגוש', 'yifgosh'] },
+    inf: ['לִפְגֹּשׁ', 'לפגוש', 'lifgosh'],
+    p1: ['פָּגַשְׁתִּי', 'פגשתי', 'pagashti'], p2m: ['פָּגַשְׁתָּ', 'פגשת', 'pagashta'], p2f: ['פָּגַשְׁתְּ', 'פגשת', 'pagasht'], p3: ['פָּגַשׁ', 'פגש', 'pagash'],
+    p3f: ['פָּגְשָׁה', 'פגשה', 'pagsha'], p1p: ['פָּגַשְׁנוּ', 'פגשנו', 'pagashnu'], p2p: ['פְּגַשְׁתֶּם', 'פגשתם', 'pgashtem'], p3p: ['פָּגְשׁוּ', 'פגשו', 'pagshu'],
+    pm: ['פּוֹגֵשׁ', 'פוגש', 'pogesh'], pf: ['פּוֹגֶשֶׁת', 'פוגשת', 'pogeshet'], pmp: ['פּוֹגְשִׁים', 'פוגשים', 'pogshim'], pfp: ['פּוֹגְשׁוֹת', 'פוגשות', 'pogshot'],
+    f1: ['אֶפְגֹּשׁ', 'אפגוש', 'efgosh'], f2m: ['תִּפְגֹּשׁ', 'תפגוש', 'tifgosh'], f2f: ['תִּפְגְּשִׁי', 'תפגשי', 'tifgeshi'], f3: ['יִפְגֹּשׁ', 'יפגוש', 'yifgosh'],
+    f1p: ['נִפְגֹּשׁ', 'נפגוש', 'nifgosh'], f2p: ['תִּפְגְּשׁוּ', 'תפגשו', 'tifgeshu'], f3p: ['יִפְגְּשׁוּ', 'יפגשו', 'yifgeshu'] },
     fam: [['פְּגִישָׁה', 'פגישה', 'pgisha', 'meeting'], ['מִפְגָּשׁ', 'מפגש', 'mifgash', 'gathering; meeting place']] },
   { id: 'rkd', root: ['ר', 'ק', 'ד'], g: 'regular', en: ['dance', 'danced', 'dances'], f: {
-    inf: ['לִרְקֹד', 'לרקוד', 'lirkod'], p1: ['רָקַדְתִּי', 'רקדתי', 'rakadeti'], p3: ['רָקַד', 'רקד', 'rakad'],
-    pm: ['רוֹקֵד', 'רוקד', 'roked'], pf: ['רוֹקֶדֶת', 'רוקדת', 'rokedet'], f1: ['אֶרְקֹד', 'ארקוד', 'erkod'], f3: ['יִרְקֹד', 'ירקוד', 'yirkod'] },
+    inf: ['לִרְקֹד', 'לרקוד', 'lirkod'],
+    p1: ['רָקַדְתִּי', 'רקדתי', 'rakadeti'], p2m: ['רָקַדְתָּ', 'רקדת', 'rakadeta'], p2f: ['רָקַדְתְּ', 'רקדת', 'rakadet'], p3: ['רָקַד', 'רקד', 'rakad'],
+    p3f: ['רָקְדָה', 'רקדה', 'rakda'], p1p: ['רָקַדְנוּ', 'רקדנו', 'rakadnu'], p2p: ['רְקַדְתֶּם', 'רקדתם', 'rekadetem'], p3p: ['רָקְדוּ', 'רקדו', 'rakdu'],
+    pm: ['רוֹקֵד', 'רוקד', 'roked'], pf: ['רוֹקֶדֶת', 'רוקדת', 'rokedet'], pmp: ['רוֹקְדִים', 'רוקדים', 'rokdim'], pfp: ['רוֹקְדוֹת', 'רוקדות', 'rokdot'],
+    f1: ['אֶרְקֹד', 'ארקוד', 'erkod'], f2m: ['תִּרְקֹד', 'תרקוד', 'tirkod'], f2f: ['תִּרְקְדִי', 'תרקדי', 'tirkedi'], f3: ['יִרְקֹד', 'ירקוד', 'yirkod'],
+    f1p: ['נִרְקֹד', 'נרקוד', 'nirkod'], f2p: ['תִּרְקְדוּ', 'תרקדו', 'tirkedu'], f3p: ['יִרְקְדוּ', 'ירקדו', 'yirkedu'] },
     fam: [['רִקּוּד', 'ריקוד', 'rikud', 'dance'], ['רַקְדָן', 'רקדן', 'rakdan', 'dancer']],
-    note: 'Between ד and the ending -ti, speakers slip in an e: rakadeti.' },
-  // ---- patach future
+    note: 'Between ד and an ending that starts with t, speakers slip in an e: rakadeti, rakadeta.' },
+  // ---- Patach future
   { id: 'lmd', root: ['ל', 'מ', 'ד'], g: 'afut', en: ['learn', 'learned', 'learns'], f: {
-    inf: ['לִלְמֹד', 'ללמוד', 'lilmod'], p1: ['לָמַדְתִּי', 'למדתי', 'lamadeti'], p3: ['לָמַד', 'למד', 'lamad'],
-    pm: ['לוֹמֵד', 'לומד', 'lomed'], pf: ['לוֹמֶדֶת', 'לומדת', 'lomedet'], f1: ['אֶלְמַד', 'אלמד', 'elmad'], f3: ['יִלְמַד', 'ילמד', 'yilmad'] },
+    inf: ['לִלְמֹד', 'ללמוד', 'lilmod'],
+    p1: ['לָמַדְתִּי', 'למדתי', 'lamadeti'], p2m: ['לָמַדְתָּ', 'למדת', 'lamadeta'], p2f: ['לָמַדְתְּ', 'למדת', 'lamadet'], p3: ['לָמַד', 'למד', 'lamad'],
+    p3f: ['לָמְדָה', 'למדה', 'lamda'], p1p: ['לָמַדְנוּ', 'למדנו', 'lamadnu'], p2p: ['לְמַדְתֶּם', 'למדתם', 'lemadetem'], p3p: ['לָמְדוּ', 'למדו', 'lamdu'],
+    pm: ['לוֹמֵד', 'לומד', 'lomed'], pf: ['לוֹמֶדֶת', 'לומדת', 'lomedet'], pmp: ['לוֹמְדִים', 'לומדים', 'lomdim'], pfp: ['לוֹמְדוֹת', 'לומדות', 'lomdot'],
+    f1: ['אֶלְמַד', 'אלמד', 'elmad'], f2m: ['תִּלְמַד', 'תלמד', 'tilmad'], f2f: ['תִּלְמְדִי', 'תלמדי', 'tilmedi'], f3: ['יִלְמַד', 'ילמד', 'yilmad'],
+    f1p: ['נִלְמַד', 'נלמד', 'nilmad'], f2p: ['תִּלְמְדוּ', 'תלמדו', 'tilmedu'], f3p: ['יִלְמְדוּ', 'ילמדו', 'yilmedu'] },
     fam: [['תַּלְמִיד', 'תלמיד', 'talmid', 'student'], ['לִמּוּד', 'לימוד', 'limud', 'learning, studies']],
-    note: 'Between ד and the ending -ti, speakers slip in an e: lamadeti.' },
+    note: 'Between ד and an ending that starts with t, speakers slip in an e: lamadeti, lamadeta.' },
   { id: 'lvsh', root: ['ל', 'ב', 'שׁ'], g: 'afut', en: ['wear', 'wore', 'wears'], f: {
-    inf: ['לִלְבֹּשׁ', 'ללבוש', 'lilbosh'], p1: ['לָבַשְׁתִּי', 'לבשתי', 'lavashti'], p3: ['לָבַשׁ', 'לבש', 'lavash'],
-    pm: ['לוֹבֵשׁ', 'לובש', 'lovesh'], pf: ['לוֹבֶשֶׁת', 'לובשת', 'loveshet'], f1: ['אֶלְבַּשׁ', 'אלבש', 'elbash'], f3: ['יִלְבַּשׁ', 'ילבש', 'yilbash'] },
+    inf: ['לִלְבֹּשׁ', 'ללבוש', 'lilbosh'],
+    p1: ['לָבַשְׁתִּי', 'לבשתי', 'lavashti'], p2m: ['לָבַשְׁתָּ', 'לבשת', 'lavashta'], p2f: ['לָבַשְׁתְּ', 'לבשת', 'lavasht'], p3: ['לָבַשׁ', 'לבש', 'lavash'],
+    p3f: ['לָבְשָׁה', 'לבשה', 'lavsha'], p1p: ['לָבַשְׁנוּ', 'לבשנו', 'lavashnu'], p2p: ['לְבַשְׁתֶּם', 'לבשתם', 'levashtem'], p3p: ['לָבְשׁוּ', 'לבשו', 'lavshu'],
+    pm: ['לוֹבֵשׁ', 'לובש', 'lovesh'], pf: ['לוֹבֶשֶׁת', 'לובשת', 'loveshet'], pmp: ['לוֹבְשִׁים', 'לובשים', 'lovshim'], pfp: ['לוֹבְשׁוֹת', 'לובשות', 'lovshot'],
+    f1: ['אֶלְבַּשׁ', 'אלבש', 'elbash'], f2m: ['תִּלְבַּשׁ', 'תלבש', 'tilbash'], f2f: ['תִּלְבְּשִׁי', 'תלבשי', 'tilbeshi'], f3: ['יִלְבַּשׁ', 'ילבש', 'yilbash'],
+    f1p: ['נִלְבַּשׁ', 'נלבש', 'nilbash'], f2p: ['תִּלְבְּשׁוּ', 'תלבשו', 'tilbeshu'], f3p: ['יִלְבְּשׁוּ', 'ילבשו', 'yilbeshu'] },
     fam: [['לְבוּשׁ', 'לבוש', 'levush', 'clothing'], ['תִּלְבֹּשֶׁת', 'תלבושת', 'tilboshet', 'outfit']] },
-  // ---- ends in ח / ע
+  // ---- Ends in ח or ע
   { id: 'ptch', root: ['פ', 'ת', 'ח'], g: 'gut3', en: ['open', 'opened', 'opens'], f: {
-    inf: ['לִפְתֹּחַ', 'לפתוח', 'liftoach'], p1: ['פָּתַחְתִּי', 'פתחתי', 'patachti'], p3: ['פָּתַח', 'פתח', 'patach'],
-    pm: ['פּוֹתֵחַ', 'פותח', 'poteach'], pf: ['פּוֹתַחַת', 'פותחת', 'potachat'], f1: ['אֶפְתַּח', 'אפתח', 'eftach'], f3: ['יִפְתַּח', 'יפתח', 'yiftach'] },
+    inf: ['לִפְתֹּחַ', 'לפתוח', 'liftoach'],
+    p1: ['פָּתַחְתִּי', 'פתחתי', 'patachti'], p2m: ['פָּתַחְתָּ', 'פתחת', 'patachta'], p2f: ['פָּתַחַתְּ', 'פתחת', 'patachat'], p3: ['פָּתַח', 'פתח', 'patach'],
+    p3f: ['פָּתְחָה', 'פתחה', 'patcha'], p1p: ['פָּתַחְנוּ', 'פתחנו', 'patachnu'], p2p: ['פְּתַחְתֶּם', 'פתחתם', 'ptachtem'], p3p: ['פָּתְחוּ', 'פתחו', 'patchu'],
+    pm: ['פּוֹתֵחַ', 'פותח', 'poteach'], pf: ['פּוֹתַחַת', 'פותחת', 'potachat'], pmp: ['פּוֹתְחִים', 'פותחים', 'potchim'], pfp: ['פּוֹתְחוֹת', 'פותחות', 'potchot'],
+    f1: ['אֶפְתַּח', 'אפתח', 'eftach'], f2m: ['תִּפְתַּח', 'תפתח', 'tiftach'], f2f: ['תִּפְתְּחִי', 'תפתחי', 'tiftechi'], f3: ['יִפְתַּח', 'יפתח', 'yiftach'],
+    f1p: ['נִפְתַּח', 'נפתח', 'niftach'], f2p: ['תִּפְתְּחוּ', 'תפתחו', 'tiftechu'], f3p: ['יִפְתְּחוּ', 'יפתחו', 'yiftechu'] },
     fam: [['מַפְתֵּחַ', 'מפתח', 'mafteach', 'key'], ['פֶּתַח', 'פתח', 'petach', 'opening, entrance']] },
   { id: 'shma', root: ['שׁ', 'מ', 'ע'], g: 'gut3', en: ['hear', 'heard', 'hears'], f: {
-    inf: ['לִשְׁמֹעַ', 'לשמוע', 'lishmoa'], p1: ['שָׁמַעְתִּי', 'שמעתי', 'shamati'], p3: ['שָׁמַע', 'שמע', 'shama'],
-    pm: ['שׁוֹמֵעַ', 'שומע', 'shomea'], pf: ['שׁוֹמַעַת', 'שומעת', "shoma'at"], f1: ['אֶשְׁמַע', 'אשמע', 'eshma'], f3: ['יִשְׁמַע', 'ישמע', 'yishma'] },
+    inf: ['לִשְׁמֹעַ', 'לשמוע', 'lishmoa'],
+    p1: ['שָׁמַעְתִּי', 'שמעתי', 'shamati'], p2m: ['שָׁמַעְתָּ', 'שמעת', 'shamata'], p2f: ['שָׁמַעַתְּ', 'שמעת', "shama'at"], p3: ['שָׁמַע', 'שמע', 'shama'],
+    p3f: ['שָׁמְעָה', 'שמעה', "sham'a"], p1p: ['שָׁמַעְנוּ', 'שמענו', 'shamanu'], p2p: ['שְׁמַעְתֶּם', 'שמעתם', 'shmatem'], p3p: ['שָׁמְעוּ', 'שמעו', "sham'u"],
+    pm: ['שׁוֹמֵעַ', 'שומע', 'shomea'], pf: ['שׁוֹמַעַת', 'שומעת', "shoma'at"], pmp: ['שׁוֹמְעִים', 'שומעים', "shom'im"], pfp: ['שׁוֹמְעוֹת', 'שומעות', "shom'ot"],
+    f1: ['אֶשְׁמַע', 'אשמע', 'eshma'], f2m: ['תִּשְׁמַע', 'תשמע', 'tishma'], f2f: ['תִּשְׁמְעִי', 'תשמעי', "tishme'i"], f3: ['יִשְׁמַע', 'ישמע', 'yishma'],
+    f1p: ['נִשְׁמַע', 'נשמע', 'nishma'], f2p: ['תִּשְׁמְעוּ', 'תשמעו', "tishme'u"], f3p: ['יִשְׁמְעוּ', 'ישמעו', "yishme'u"] },
     fam: [['מַשְׁמָעוּת', 'משמעות', "mashma'ut", 'meaning'], ['מִשְׁמַעַת', 'משמעת', "mishma'at", 'discipline']] },
   { id: 'shlch', root: ['שׁ', 'ל', 'ח'], g: 'gut3', en: ['send', 'sent', 'sends'], f: {
-    inf: ['לִשְׁלֹחַ', 'לשלוח', 'lishloach'], p1: ['שָׁלַחְתִּי', 'שלחתי', 'shalachti'], p3: ['שָׁלַח', 'שלח', 'shalach'],
-    pm: ['שׁוֹלֵחַ', 'שולח', 'sholeach'], pf: ['שׁוֹלַחַת', 'שולחת', 'sholachat'], f1: ['אֶשְׁלַח', 'אשלח', 'eshlach'], f3: ['יִשְׁלַח', 'ישלח', 'yishlach'] },
+    inf: ['לִשְׁלֹחַ', 'לשלוח', 'lishloach'],
+    p1: ['שָׁלַחְתִּי', 'שלחתי', 'shalachti'], p2m: ['שָׁלַחְתָּ', 'שלחת', 'shalachta'], p2f: ['שָׁלַחַתְּ', 'שלחת', 'shalachat'], p3: ['שָׁלַח', 'שלח', 'shalach'],
+    p3f: ['שָׁלְחָה', 'שלחה', 'shalcha'], p1p: ['שָׁלַחְנוּ', 'שלחנו', 'shalachnu'], p2p: ['שְׁלַחְתֶּם', 'שלחתם', 'shlachtem'], p3p: ['שָׁלְחוּ', 'שלחו', 'shalchu'],
+    pm: ['שׁוֹלֵחַ', 'שולח', 'sholeach'], pf: ['שׁוֹלַחַת', 'שולחת', 'sholachat'], pmp: ['שׁוֹלְחִים', 'שולחים', 'sholchim'], pfp: ['שׁוֹלְחוֹת', 'שולחות', 'sholchot'],
+    f1: ['אֶשְׁלַח', 'אשלח', 'eshlach'], f2m: ['תִּשְׁלַח', 'תשלח', 'tishlach'], f2f: ['תִּשְׁלְחִי', 'תשלחי', 'tishlechi'], f3: ['יִשְׁלַח', 'ישלח', 'yishlach'],
+    f1p: ['נִשְׁלַח', 'נשלח', 'nishlach'], f2p: ['תִּשְׁלְחוּ', 'תשלחו', 'tishlechu'], f3p: ['יִשְׁלְחוּ', 'ישלחו', 'yishlechu'] },
     fam: [['שָׁלִיחַ', 'שליח', 'shaliach', 'messenger, courier'], ['מִשְׁלוֹחַ', 'משלוח', 'mishloach', 'delivery, shipment']] },
-  // ---- starts with ע / ח
+  // ---- Starts with ע or ח
   { id: 'avd', root: ['ע', 'ב', 'ד'], g: 'gut1', en: ['work', 'worked', 'works'], f: {
-    inf: ['לַעֲבֹד', 'לעבוד', "la'avod"], p1: ['עָבַדְתִּי', 'עבדתי', 'avadeti'], p3: ['עָבַד', 'עבד', 'avad'],
-    pm: ['עוֹבֵד', 'עובד', 'oved'], pf: ['עוֹבֶדֶת', 'עובדת', 'ovedet'], f1: ['אֶעֱבֹד', 'אעבוד', "e'evod"], f3: ['יַעֲבֹד', 'יעבוד', "ya'avod"] },
+    inf: ['לַעֲבֹד', 'לעבוד', "la'avod"],
+    p1: ['עָבַדְתִּי', 'עבדתי', 'avadeti'], p2m: ['עָבַדְתָּ', 'עבדת', 'avadeta'], p2f: ['עָבַדְתְּ', 'עבדת', 'avadet'], p3: ['עָבַד', 'עבד', 'avad'],
+    p3f: ['עָבְדָה', 'עבדה', 'avda'], p1p: ['עָבַדְנוּ', 'עבדנו', 'avadnu'], p2p: ['עֲבַדְתֶּם', 'עבדתם', 'avadetem'], p3p: ['עָבְדוּ', 'עבדו', 'avdu'],
+    pm: ['עוֹבֵד', 'עובד', 'oved'], pf: ['עוֹבֶדֶת', 'עובדת', 'ovedet'], pmp: ['עוֹבְדִים', 'עובדים', 'ovdim'], pfp: ['עוֹבְדוֹת', 'עובדות', 'ovdot'],
+    f1: ['אֶעֱבֹד', 'אעבוד', "e'evod"], f2m: ['תַּעֲבֹד', 'תעבוד', "ta'avod"], f2f: ['תַּעַבְדִי', 'תעבדי', "ta'avdi"], f3: ['יַעֲבֹד', 'יעבוד', "ya'avod"],
+    f1p: ['נַעֲבֹד', 'נעבוד', "na'avod"], f2p: ['תַּעַבְדוּ', 'תעבדו', "ta'avdu"], f3p: ['יַעַבְדוּ', 'יעבדו', "ya'avdu"] },
     fam: [['עֲבוֹדָה', 'עבודה', 'avoda', 'work, job'], ['מַעְבָּדָה', 'מעבדה', "ma'abada", 'laboratory']],
-    note: 'Between ד and the ending -ti, speakers slip in an e: avadeti.' },
+    note: 'Between ד and an ending that starts with t, speakers slip in an e: avadeti, avadeta.' },
   { id: 'chshv', root: ['ח', 'שׁ', 'ב'], g: 'gut1', en: ['think', 'thought', 'thinks'], f: {
-    inf: ['לַחְשֹׁב', 'לחשוב', 'lachshov'], p1: ['חָשַׁבְתִּי', 'חשבתי', 'chashavti'], p3: ['חָשַׁב', 'חשב', 'chashav'],
-    pm: ['חוֹשֵׁב', 'חושב', 'choshev'], pf: ['חוֹשֶׁבֶת', 'חושבת', 'choshevet'], f1: ['אֶחְשֹׁב', 'אחשוב', 'echshov'], f3: ['יַחְשֹׁב', 'יחשוב', 'yachshov'] },
+    inf: ['לַחְשֹׁב', 'לחשוב', 'lachshov'],
+    p1: ['חָשַׁבְתִּי', 'חשבתי', 'chashavti'], p2m: ['חָשַׁבְתָּ', 'חשבת', 'chashavta'], p2f: ['חָשַׁבְתְּ', 'חשבת', 'chashavt'], p3: ['חָשַׁב', 'חשב', 'chashav'],
+    p3f: ['חָשְׁבָה', 'חשבה', 'chashva'], p1p: ['חָשַׁבְנוּ', 'חשבנו', 'chashavnu'], p2p: ['חֲשַׁבְתֶּם', 'חשבתם', 'chashavtem'], p3p: ['חָשְׁבוּ', 'חשבו', 'chashvu'],
+    pm: ['חוֹשֵׁב', 'חושב', 'choshev'], pf: ['חוֹשֶׁבֶת', 'חושבת', 'choshevet'], pmp: ['חוֹשְׁבִים', 'חושבים', 'choshvim'], pfp: ['חוֹשְׁבוֹת', 'חושבות', 'choshvot'],
+    f1: ['אֶחְשֹׁב', 'אחשוב', 'echshov'], f2m: ['תַּחְשֹׁב', 'תחשוב', 'tachshov'], f2f: ['תַּחְשְׁבִי', 'תחשבי', 'tachshevi'], f3: ['יַחְשֹׁב', 'יחשוב', 'yachshov'],
+    f1p: ['נַחְשֹׁב', 'נחשוב', 'nachshov'], f2p: ['תַּחְשְׁבוּ', 'תחשבו', 'tachshevu'], f3p: ['יַחְשְׁבוּ', 'יחשבו', 'yachshevu'] },
     fam: [['מַחְשָׁבָה', 'מחשבה', 'machshava', 'thought'], ['חֶשְׁבּוֹן', 'חשבון', 'cheshbon', 'bill; account']] },
   { id: 'azr', root: ['ע', 'ז', 'ר'], g: 'gut1', en: ['help', 'helped', 'helps'], f: {
-    inf: ['לַעֲזֹר', 'לעזור', "la'azor"], p1: ['עָזַרְתִּי', 'עזרתי', 'azarti'], p3: ['עָזַר', 'עזר', 'azar'],
-    pm: ['עוֹזֵר', 'עוזר', 'ozer'], pf: ['עוֹזֶרֶת', 'עוזרת', 'ozeret'], f1: ['אֶעֱזֹר', 'אעזור', "e'ezor"], f3: ['יַעֲזֹר', 'יעזור', "ya'azor"] },
+    inf: ['לַעֲזֹר', 'לעזור', "la'azor"],
+    p1: ['עָזַרְתִּי', 'עזרתי', 'azarti'], p2m: ['עָזַרְתָּ', 'עזרת', 'azarta'], p2f: ['עָזַרְתְּ', 'עזרת', 'azart'], p3: ['עָזַר', 'עזר', 'azar'],
+    p3f: ['עָזְרָה', 'עזרה', 'azra'], p1p: ['עָזַרְנוּ', 'עזרנו', 'azarnu'], p2p: ['עֲזַרְתֶּם', 'עזרתם', 'azartem'], p3p: ['עָזְרוּ', 'עזרו', 'azru'],
+    pm: ['עוֹזֵר', 'עוזר', 'ozer'], pf: ['עוֹזֶרֶת', 'עוזרת', 'ozeret'], pmp: ['עוֹזְרִים', 'עוזרים', 'ozrim'], pfp: ['עוֹזְרוֹת', 'עוזרות', 'ozrot'],
+    f1: ['אֶעֱזֹר', 'אעזור', "e'ezor"], f2m: ['תַּעֲזֹר', 'תעזור', "ta'azor"], f2f: ['תַּעַזְרִי', 'תעזרי', "ta'azri"], f3: ['יַעֲזֹר', 'יעזור', "ya'azor"],
+    f1p: ['נַעֲזֹר', 'נעזור', "na'azor"], f2p: ['תַּעַזְרוּ', 'תעזרו', "ta'azru"], f3p: ['יַעַזְרוּ', 'יעזרו', "ya'azru"] },
     fam: [['עֶזְרָה', 'עזרה', 'ezra', 'help'], ['עֵזֶר', 'עזר', 'ezer', 'aid, assistance']] },
-  // ---- starts with א
+  // ---- Starts with א
   { id: 'akl', root: ['א', 'כ', 'ל'], g: 'pa', en: ['eat', 'ate', 'eats'], f: {
-    inf: ['לֶאֱכֹל', 'לאכול', "le'echol"], p1: ['אָכַלְתִּי', 'אכלתי', 'achalti'], p3: ['אָכַל', 'אכל', 'achal'],
-    pm: ['אוֹכֵל', 'אוכל', 'ochel'], pf: ['אוֹכֶלֶת', 'אוכלת', 'ochelet'], f1: ['אֹכַל', 'אוכל', 'ochal'], f3: ['יֹאכַל', 'יאכל', 'yochal'] },
+    inf: ['לֶאֱכֹל', 'לאכול', "le'echol"],
+    p1: ['אָכַלְתִּי', 'אכלתי', 'achalti'], p2m: ['אָכַלְתָּ', 'אכלת', 'achalta'], p2f: ['אָכַלְתְּ', 'אכלת', 'achalt'], p3: ['אָכַל', 'אכל', 'achal'],
+    p3f: ['אָכְלָה', 'אכלה', 'achla'], p1p: ['אָכַלְנוּ', 'אכלנו', 'achalnu'], p2p: ['אֲכַלְתֶּם', 'אכלתם', 'achaltem'], p3p: ['אָכְלוּ', 'אכלו', 'achlu'],
+    pm: ['אוֹכֵל', 'אוכל', 'ochel'], pf: ['אוֹכֶלֶת', 'אוכלת', 'ochelet'], pmp: ['אוֹכְלִים', 'אוכלים', 'ochlim'], pfp: ['אוֹכְלוֹת', 'אוכלות', 'ochlot'],
+    f1: ['אֹכַל', 'אוכל', 'ochal'], f2m: ['תֹּאכַל', 'תאכל', 'tochal'], f2f: ['תֹּאכְלִי', 'תאכלי', 'tochli'], f3: ['יֹאכַל', 'יאכל', 'yochal'],
+    f1p: ['נֹאכַל', 'נאכל', 'nochal'], f2p: ['תֹּאכְלוּ', 'תאכלו', 'tochlu'], f3p: ['יֹאכְלוּ', 'יאכלו', 'yochlu'] },
     fam: [['אֹכֶל', 'אוכל', 'ochel', 'food'], ['אֲכִילָה', 'אכילה', 'achila', 'eating']],
     note: 'Without niqqud, אוכל can be ochel “he eats”, ochal “I will eat” or ochel “food”. Context decides.' },
   { id: 'amr', root: ['א', 'מ', 'ר'], g: 'pa', en: ['say', 'said', 'says'], f: {
-    inf: ['לוֹמַר', 'לומר', 'lomar'], p1: ['אָמַרְתִּי', 'אמרתי', 'amarti'], p3: ['אָמַר', 'אמר', 'amar'],
-    pm: ['אוֹמֵר', 'אומר', 'omer'], pf: ['אוֹמֶרֶת', 'אומרת', 'omeret'], f1: ['אֹמַר', 'אומר', 'omar'], f3: ['יֹאמַר', 'יאמר', 'yomar'] },
+    inf: ['לוֹמַר', 'לומר', 'lomar'],
+    p1: ['אָמַרְתִּי', 'אמרתי', 'amarti'], p2m: ['אָמַרְתָּ', 'אמרת', 'amarta'], p2f: ['אָמַרְתְּ', 'אמרת', 'amart'], p3: ['אָמַר', 'אמר', 'amar'],
+    p3f: ['אָמְרָה', 'אמרה', 'amra'], p1p: ['אָמַרְנוּ', 'אמרנו', 'amarnu'], p2p: ['אֲמַרְתֶּם', 'אמרתם', 'amartem'], p3p: ['אָמְרוּ', 'אמרו', 'amru'],
+    pm: ['אוֹמֵר', 'אומר', 'omer'], pf: ['אוֹמֶרֶת', 'אומרת', 'omeret'], pmp: ['אוֹמְרִים', 'אומרים', 'omrim'], pfp: ['אוֹמְרוֹת', 'אומרות', 'omrot'],
+    f1: ['אֹמַר', 'אומר', 'omar'], f2m: ['תֹּאמַר', 'תאמר', 'tomar'], f2f: ['תֹּאמְרִי', 'תאמרי', 'tomri'], f3: ['יֹאמַר', 'יאמר', 'yomar'],
+    f1p: ['נֹאמַר', 'נאמר', 'nomar'], f2p: ['תֹּאמְרוּ', 'תאמרו', 'tomru'], f3p: ['יֹאמְרוּ', 'יאמרו', 'yomru'] },
     fam: [['מַאֲמָר', 'מאמר', "ma'amar", 'article'], ['אִמְרָה', 'אמרה', 'imra', 'saying']],
     note: 'In everyday speech, the future and infinitive of “say” usually come from לְהַגִּיד instead.' },
   { id: 'ahv', root: ['א', 'ה', 'ב'], g: 'pa', en: ['love', 'loved', 'loves'], f: {
-    inf: ['לֶאֱהֹב', 'לאהוב', "le'ehov"], p1: ['אָהַבְתִּי', 'אהבתי', 'ahavti'], p3: ['אָהַב', 'אהב', 'ahav'],
-    pm: ['אוֹהֵב', 'אוהב', 'ohev'], pf: ['אוֹהֶבֶת', 'אוהבת', 'ohevet'], f1: ['אֹהַב', 'אוהב', 'ohav'], f3: ['יֹאהַב', 'יאהב', 'yohav'] },
+    inf: ['לֶאֱהֹב', 'לאהוב', "le'ehov"],
+    p1: ['אָהַבְתִּי', 'אהבתי', 'ahavti'], p2m: ['אָהַבְתָּ', 'אהבת', 'ahavta'], p2f: ['אָהַבְתְּ', 'אהבת', 'ahavt'], p3: ['אָהַב', 'אהב', 'ahav'],
+    p3f: ['אָהֲבָה', 'אהבה', 'ahava'], p1p: ['אָהַבְנוּ', 'אהבנו', 'ahavnu'], p2p: ['אֲהַבְתֶּם', 'אהבתם', 'ahavtem'], p3p: ['אָהֲבוּ', 'אהבו', 'ahavu'],
+    pm: ['אוֹהֵב', 'אוהב', 'ohev'], pf: ['אוֹהֶבֶת', 'אוהבת', 'ohevet'], pmp: ['אוֹהֲבִים', 'אוהבים', 'ohavim'], pfp: ['אוֹהֲבוֹת', 'אוהבות', 'ohavot'],
+    f1: ['אֹהַב', 'אוהב', 'ohav'], f2m: ['תֹּאהַב', 'תאהב', 'tohav'], f2f: ['תֹּאהֲבִי', 'תאהבי', 'tohavi'], f3: ['יֹאהַב', 'יאהב', 'yohav'],
+    f1p: ['נֹאהַב', 'נאהב', 'nohav'], f2p: ['תֹּאהֲבוּ', 'תאהבו', 'tohavu'], f3p: ['יֹאהֲבוּ', 'יאהבו', 'yohavu'] },
     fam: [['אַהֲבָה', 'אהבה', 'ahava', 'love'], ['הִתְאַהֲבוּת', 'התאהבות', "hit'ahavut", 'falling in love']],
     note: 'Pealim also lists יֶאֱהַב ye’ehav and אֶאֱהַב e’ehav for the future.' },
-  // ---- starts with נ
+  // ---- Starts with נ
   { id: 'npl', root: ['נ', 'פ', 'ל'], g: 'pn', en: ['fall', 'fell', 'falls'], f: {
-    inf: ['לִפֹּל', 'ליפול', 'lipol'], p1: ['נָפַלְתִּי', 'נפלתי', 'nafalti'], p3: ['נָפַל', 'נפל', 'nafal'],
-    pm: ['נוֹפֵל', 'נופל', 'nofel'], pf: ['נוֹפֶלֶת', 'נופלת', 'nofelet'], f1: ['אֶפֹּל', 'אפול', 'epol'], f3: ['יִפֹּל', 'ייפול', 'yipol'] },
+    inf: ['לִפֹּל', 'ליפול', 'lipol'],
+    p1: ['נָפַלְתִּי', 'נפלתי', 'nafalti'], p2m: ['נָפַלְתָּ', 'נפלת', 'nafalta'], p2f: ['נָפַלְתְּ', 'נפלת', 'nafalt'], p3: ['נָפַל', 'נפל', 'nafal'],
+    p3f: ['נָפְלָה', 'נפלה', 'nafla'], p1p: ['נָפַלְנוּ', 'נפלנו', 'nafalnu'], p2p: ['נְפַלְתֶּם', 'נפלתם', 'nefaltem'], p3p: ['נָפְלוּ', 'נפלו', 'naflu'],
+    pm: ['נוֹפֵל', 'נופל', 'nofel'], pf: ['נוֹפֶלֶת', 'נופלת', 'nofelet'], pmp: ['נוֹפְלִים', 'נופלים', 'noflim'], pfp: ['נוֹפְלוֹת', 'נופלות', 'noflot'],
+    f1: ['אֶפֹּל', 'אפול', 'epol'], f2m: ['תִּפֹּל', 'תיפול', 'tipol'], f2f: ['תִּפְּלִי', 'תיפלי', 'tipli'], f3: ['יִפֹּל', 'ייפול', 'yipol'],
+    f1p: ['נִפֹּל', 'ניפול', 'nipol'], f2p: ['תִּפְּלוּ', 'תיפלו', 'tiplu'], f3p: ['יִפְּלוּ', 'ייפלו', 'yiplu'] },
     fam: [['נְפִילָה', 'נפילה', 'nefila', 'fall, drop'], ['מַפָּל', 'מפל', 'mapal', 'waterfall']] },
   { id: 'nsa', root: ['נ', 'ס', 'ע'], g: 'pn', en: ['travel', 'traveled', 'travels'], f: {
-    inf: ['לִנְסֹעַ', 'לנסוע', 'linsoa'], p1: ['נָסַעְתִּי', 'נסעתי', 'nasati'], p3: ['נָסַע', 'נסע', 'nasa'],
-    pm: ['נוֹסֵעַ', 'נוסע', 'nosea'], pf: ['נוֹסַעַת', 'נוסעת', "nosa'at"], f1: ['אֶסַּע', 'אסע', 'esa'], f3: ['יִסַּע', 'ייסע', 'yisa'] },
+    inf: ['לִנְסֹעַ', 'לנסוע', 'linsoa'],
+    p1: ['נָסַעְתִּי', 'נסעתי', 'nasati'], p2m: ['נָסַעְתָּ', 'נסעת', 'nasata'], p2f: ['נָסַעַתְּ', 'נסעת', "nasa'at"], p3: ['נָסַע', 'נסע', 'nasa'],
+    p3f: ['נָסְעָה', 'נסעה', "nas'a"], p1p: ['נָסַעְנוּ', 'נסענו', 'nasanu'], p2p: ['נְסַעְתֶּם', 'נסעתם', 'nesatem'], p3p: ['נָסְעוּ', 'נסעו', "nas'u"],
+    pm: ['נוֹסֵעַ', 'נוסע', 'nosea'], pf: ['נוֹסַעַת', 'נוסעת', "nosa'at"], pmp: ['נוֹסְעִים', 'נוסעים', "nos'im"], pfp: ['נוֹסְעוֹת', 'נוסעות', "nos'ot"],
+    f1: ['אֶסַּע', 'אסע', 'esa'], f2m: ['תִּסַּע', 'תיסע', 'tisa'], f2f: ['תִּסְעִי', 'תיסעי', "tis'i"], f3: ['יִסַּע', 'ייסע', 'yisa'],
+    f1p: ['נִסַּע', 'ניסע', 'nisa'], f2p: ['תִּסְעוּ', 'תיסעו', "tis'u"], f3p: ['יִסְעוּ', 'ייסעו', "yis'u"] },
     fam: [['נְסִיעָה', 'נסיעה', "nesi'a", 'trip, ride'], ['מַסָּע', 'מסע', 'masa', 'journey']],
     note: 'It ends in ע too, so it also takes the a sounds: esa, nosa’at. The infinitive keeps its נ: linsoa.' },
   { id: 'ntn', root: ['נ', 'ת', 'ן'], g: 'pn', en: ['give', 'gave', 'gives'], f: {
-    inf: ['לָתֵת', 'לתת', 'latet'], p1: ['נָתַתִּי', 'נתתי', 'natati'], p3: ['נָתַן', 'נתן', 'natan'],
-    pm: ['נוֹתֵן', 'נותן', 'noten'], pf: ['נוֹתֶנֶת', 'נותנת', 'notenet'], f1: ['אֶתֵּן', 'אתן', 'eten'], f3: ['יִתֵּן', 'ייתן', 'yiten'] },
+    inf: ['לָתֵת', 'לתת', 'latet'],
+    p1: ['נָתַתִּי', 'נתתי', 'natati'], p2m: ['נָתַתָּ', 'נתת', 'natata'], p2f: ['נָתַתְּ', 'נתת', 'natat'], p3: ['נָתַן', 'נתן', 'natan'],
+    p3f: ['נָתְנָה', 'נתנה', 'natna'], p1p: ['נָתַנּוּ', 'נתנו', 'natanu'], p2p: ['נְתַתֶּם', 'נתתם', 'netatem'], p3p: ['נָתְנוּ', 'נתנו', 'natnu'],
+    pm: ['נוֹתֵן', 'נותן', 'noten'], pf: ['נוֹתֶנֶת', 'נותנת', 'notenet'], pmp: ['נוֹתְנִים', 'נותנים', 'notnim'], pfp: ['נוֹתְנוֹת', 'נותנות', 'notnot'],
+    f1: ['אֶתֵּן', 'אתן', 'eten'], f2m: ['תִּתֵּן', 'תיתן', 'titen'], f2f: ['תִּתְּנִי', 'תיתני', 'titni'], f3: ['יִתֵּן', 'ייתן', 'yiten'],
+    f1p: ['נִתֵּן', 'ניתן', 'niten'], f2p: ['תִּתְּנוּ', 'תיתנו', 'titnu'], f3p: ['יִתְּנוּ', 'ייתנו', 'yitnu'] },
     fam: [['מַתָּנָה', 'מתנה', 'matana', 'gift'], ['נְתוּנִים', 'נתונים', 'netunim', 'data']],
     note: 'The last נ melts too: into the ending in natati, and away completely in latet.' },
-  // ---- starts with י
+  // ---- Starts with י
   { id: 'yshv', root: ['י', 'שׁ', 'ב'], g: 'py', en: ['sit', 'sat', 'sits'], f: {
-    inf: ['לָשֶׁבֶת', 'לשבת', 'lashevet'], p1: ['יָשַׁבְתִּי', 'ישבתי', 'yashavti'], p3: ['יָשַׁב', 'ישב', 'yashav'],
-    pm: ['יוֹשֵׁב', 'יושב', 'yoshev'], pf: ['יוֹשֶׁבֶת', 'יושבת', 'yoshevet'], f1: ['אֵשֵׁב', 'אשב', 'eshev'], f3: ['יֵשֵׁב', 'ישב', 'yeshev'] },
+    inf: ['לָשֶׁבֶת', 'לשבת', 'lashevet'],
+    p1: ['יָשַׁבְתִּי', 'ישבתי', 'yashavti'], p2m: ['יָשַׁבְתָּ', 'ישבת', 'yashavta'], p2f: ['יָשַׁבְתְּ', 'ישבת', 'yashavt'], p3: ['יָשַׁב', 'ישב', 'yashav'],
+    p3f: ['יָשְׁבָה', 'ישבה', 'yashva'], p1p: ['יָשַׁבְנוּ', 'ישבנו', 'yashavnu'], p2p: ['יְשַׁבְתֶּם', 'ישבתם', 'yeshavtem'], p3p: ['יָשְׁבוּ', 'ישבו', 'yashvu'],
+    pm: ['יוֹשֵׁב', 'יושב', 'yoshev'], pf: ['יוֹשֶׁבֶת', 'יושבת', 'yoshevet'], pmp: ['יוֹשְׁבִים', 'יושבים', 'yoshvim'], pfp: ['יוֹשְׁבוֹת', 'יושבות', 'yoshvot'],
+    f1: ['אֵשֵׁב', 'אשב', 'eshev'], f2m: ['תֵּשֵׁב', 'תשב', 'teshev'], f2f: ['תֵּשְׁבִי', 'תשבי', 'teshvi'], f3: ['יֵשֵׁב', 'ישב', 'yeshev'],
+    f1p: ['נֵשֵׁב', 'נשב', 'neshev'], f2p: ['תֵּשְׁבוּ', 'תשבו', 'teshvu'], f3p: ['יֵשְׁבוּ', 'ישבו', 'yeshvu'] },
     fam: [['מוֹשָׁב', 'מושב', 'moshav', 'seat; moshav'], ['יִשּׁוּב', 'יישוב', 'yishuv', 'settlement']],
-    note: 'Without niqqud, ישב is both yashav “he sat” and yeshev “he will sit”.' },
+    note: 'Without niqqud, ישב is both yashav “he sat” and yeshev “he will sit”, and ישבו is both “they sat” and “they will sit”.' },
   { id: 'yrd', root: ['י', 'ר', 'ד'], g: 'py', en: ['go down', 'went down', 'goes down'], f: {
-    inf: ['לָרֶדֶת', 'לרדת', 'laredet'], p1: ['יָרַדְתִּי', 'ירדתי', 'yaradeti'], p3: ['יָרַד', 'ירד', 'yarad'],
-    pm: ['יוֹרֵד', 'יורד', 'yored'], pf: ['יוֹרֶדֶת', 'יורדת', 'yoredet'], f1: ['אֵרֵד', 'ארד', 'ered'], f3: ['יֵרֵד', 'ירד', 'yered'] },
+    inf: ['לָרֶדֶת', 'לרדת', 'laredet'],
+    p1: ['יָרַדְתִּי', 'ירדתי', 'yaradeti'], p2m: ['יָרַדְתָּ', 'ירדת', 'yaradeta'], p2f: ['יָרַדְתְּ', 'ירדת', 'yaradet'], p3: ['יָרַד', 'ירד', 'yarad'],
+    p3f: ['יָרְדָה', 'ירדה', 'yarda'], p1p: ['יָרַדְנוּ', 'ירדנו', 'yaradnu'], p2p: ['יְרַדְתֶּם', 'ירדתם', 'yeradetem'], p3p: ['יָרְדוּ', 'ירדו', 'yardu'],
+    pm: ['יוֹרֵד', 'יורד', 'yored'], pf: ['יוֹרֶדֶת', 'יורדת', 'yoredet'], pmp: ['יוֹרְדִים', 'יורדים', 'yordim'], pfp: ['יוֹרְדוֹת', 'יורדות', 'yordot'],
+    f1: ['אֵרֵד', 'ארד', 'ered'], f2m: ['תֵּרֵד', 'תרד', 'tered'], f2f: ['תֵּרְדִי', 'תרדי', 'terdi'], f3: ['יֵרֵד', 'ירד', 'yered'],
+    f1p: ['נֵרֵד', 'נרד', 'nered'], f2p: ['תֵּרְדוּ', 'תרדו', 'terdu'], f3p: ['יֵרְדוּ', 'ירדו', 'yerdu'] },
     fam: [['יְרִידָה', 'ירידה', 'yerida', 'descent, decline'], ['מוֹרָד', 'מורד', 'morad', 'slope, descent']],
-    note: 'Between ד and the ending -ti, speakers slip in an e: yaradeti.' },
+    note: 'Between ד and an ending that starts with t, speakers slip in an e: yaradeti, yaradeta.' },
   { id: 'hlch', root: ['ה', 'ל', 'ך'], g: 'py', en: ['go', 'went', 'goes'], f: {
-    inf: ['לָלֶכֶת', 'ללכת', 'lalechet'], p1: ['הָלַכְתִּי', 'הלכתי', 'halachti'], p3: ['הָלַךְ', 'הלך', 'halach'],
-    pm: ['הוֹלֵךְ', 'הולך', 'holech'], pf: ['הוֹלֶכֶת', 'הולכת', 'holechet'], f1: ['אֵלֵךְ', 'אלך', 'elech'], f3: ['יֵלֵךְ', 'ילך', 'yelech'] },
+    inf: ['לָלֶכֶת', 'ללכת', 'lalechet'],
+    p1: ['הָלַכְתִּי', 'הלכתי', 'halachti'], p2m: ['הָלַכְתָּ', 'הלכת', 'halachta'], p2f: ['הָלַכְתְּ', 'הלכת', 'halacht'], p3: ['הָלַךְ', 'הלך', 'halach'],
+    p3f: ['הָלְכָה', 'הלכה', 'halcha'], p1p: ['הָלַכְנוּ', 'הלכנו', 'halachnu'], p2p: ['הֲלַכְתֶּם', 'הלכתם', 'halachtem'], p3p: ['הָלְכוּ', 'הלכו', 'halchu'],
+    pm: ['הוֹלֵךְ', 'הולך', 'holech'], pf: ['הוֹלֶכֶת', 'הולכת', 'holechet'], pmp: ['הוֹלְכִים', 'הולכים', 'holchim'], pfp: ['הוֹלְכוֹת', 'הולכות', 'holchot'],
+    f1: ['אֵלֵךְ', 'אלך', 'elech'], f2m: ['תֵּלֵךְ', 'תלך', 'telech'], f2f: ['תֵּלְכִי', 'תלכי', 'telchi'], f3: ['יֵלֵךְ', 'ילך', 'yelech'],
+    f1p: ['נֵלֵךְ', 'נלך', 'nelech'], f2p: ['תֵּלְכוּ', 'תלכו', 'telchu'], f3p: ['יֵלְכוּ', 'ילכו', 'yelchu'] },
     fam: [['הֲלִיכָה', 'הליכה', 'halicha', 'walk, walking'], ['תַּהֲלִיךְ', 'תהליך', 'tahalich', 'process']],
     note: 'הלך starts with ה, but in the future and infinitive it acts as if it started with י: yelech, lalechet.' },
-  // ---- hollow
+  // ---- Hollow (middle ו or י)
   { id: 'kum', root: ['ק', 'ו', 'ם'], g: 'hollow', en: ['get up', 'got up', 'gets up'], f: {
-    inf: ['לָקוּם', 'לקום', 'lakum'], p1: ['קַמְתִּי', 'קמתי', 'kamti'], p3: ['קָם', 'קם', 'kam'],
-    pm: ['קָם', 'קם', 'kam'], pf: ['קָמָה', 'קמה', 'kama'], f1: ['אָקוּם', 'אקום', 'akum'], f3: ['יָקוּם', 'יקום', 'yakum'] },
+    inf: ['לָקוּם', 'לקום', 'lakum'],
+    p1: ['קַמְתִּי', 'קמתי', 'kamti'], p2m: ['קַמְתָּ', 'קמת', 'kamta'], p2f: ['קַמְתְּ', 'קמת', 'kamt'], p3: ['קָם', 'קם', 'kam'],
+    p3f: ['קָמָה', 'קמה', 'kama'], p1p: ['קַמְנוּ', 'קמנו', 'kamnu'], p2p: ['קַמְתֶּם', 'קמתם', 'kamtem'], p3p: ['קָמוּ', 'קמו', 'kamu'],
+    pm: ['קָם', 'קם', 'kam'], pf: ['קָמָה', 'קמה', 'kama'], pmp: ['קָמִים', 'קמים', 'kamim'], pfp: ['קָמוֹת', 'קמות', 'kamot'],
+    f1: ['אָקוּם', 'אקום', 'akum'], f2m: ['תָּקוּם', 'תקום', 'takum'], f2f: ['תָּקוּמִי', 'תקומי', 'takumi'], f3: ['יָקוּם', 'יקום', 'yakum'],
+    f1p: ['נָקוּם', 'נקום', 'nakum'], f2p: ['תָּקוּמוּ', 'תקומו', 'takumu'], f3p: ['יָקוּמוּ', 'יקומו', 'yakumu'] },
     fam: [['מָקוֹם', 'מקום', 'makom', 'place'], ['יְקוּם', 'יקום', 'yekum', 'universe']],
-    note: '“He got up” and “he gets up” are the same word: קָם.' },
+    note: '“He got up” and “he gets up” are the same word, קָם. So are “she got up” and “she gets up”, קָמָה.' },
   { id: 'sim', root: ['שׂ', 'י', 'ם'], g: 'hollow', en: ['put', 'put', 'puts'], f: {
-    inf: ['לָשִׂים', 'לשים', 'lasim'], p1: ['שַׂמְתִּי', 'שמתי', 'samti'], p3: ['שָׂם', 'שם', 'sam'],
-    pm: ['שָׂם', 'שם', 'sam'], pf: ['שָׂמָה', 'שמה', 'sama'], f1: ['אָשִׂים', 'אשים', 'asim'], f3: ['יָשִׂים', 'ישים', 'yasim'] },
+    inf: ['לָשִׂים', 'לשים', 'lasim'],
+    p1: ['שַׂמְתִּי', 'שמתי', 'samti'], p2m: ['שַׂמְתָּ', 'שמת', 'samta'], p2f: ['שַׂמְתְּ', 'שמת', 'samt'], p3: ['שָׂם', 'שם', 'sam'],
+    p3f: ['שָׂמָה', 'שמה', 'sama'], p1p: ['שַׂמְנוּ', 'שמנו', 'samnu'], p2p: ['שַׂמְתֶּם', 'שמתם', 'samtem'], p3p: ['שָׂמוּ', 'שמו', 'samu'],
+    pm: ['שָׂם', 'שם', 'sam'], pf: ['שָׂמָה', 'שמה', 'sama'], pmp: ['שָׂמִים', 'שמים', 'samim'], pfp: ['שָׂמוֹת', 'שמות', 'samot'],
+    f1: ['אָשִׂים', 'אשים', 'asim'], f2m: ['תָּשִׂים', 'תשים', 'tasim'], f2f: ['תָּשִׂימִי', 'תשימי', 'tasimi'], f3: ['יָשִׂים', 'ישים', 'yasim'],
+    f1p: ['נָשִׂים', 'נשים', 'nasim'], f2p: ['תָּשִׂימוּ', 'תשימו', 'tasimu'], f3p: ['יָשִׂימוּ', 'ישימו', 'yasimu'] },
     fam: [['מְשִׂימָה', 'משימה', 'mesima', 'task, mission'], ['הֲשָׂמָה', 'השמה', 'hasama', 'placement']],
-    note: '“He put” and “he puts” are the same word: שָׂם.' },
-  // ---- ends in ה
+    note: '“He put” and “he puts” are the same word, שָׂם. So are “she put” and “she puts”, שָׂמָה.' },
+  // ---- Ends in ה
   { id: 'kna', root: ['ק', 'נ', 'ה'], g: 'lh', en: ['buy', 'bought', 'buys'], f: {
-    inf: ['לִקְנוֹת', 'לקנות', 'liknot'], p1: ['קָנִיתִי', 'קניתי', 'kaniti'], p3: ['קָנָה', 'קנה', 'kana'],
-    pm: ['קוֹנֶה', 'קונה', 'kone'], pf: ['קוֹנָה', 'קונה', 'kona'], f1: ['אֶקְנֶה', 'אקנה', 'ekne'], f3: ['יִקְנֶה', 'יקנה', 'yikne'] },
+    inf: ['לִקְנוֹת', 'לקנות', 'liknot'],
+    p1: ['קָנִיתִי', 'קניתי', 'kaniti'], p2m: ['קָנִיתָ', 'קנית', 'kanita'], p2f: ['קָנִית', 'קנית', 'kanit'], p3: ['קָנָה', 'קנה', 'kana'],
+    p3f: ['קָנְתָה', 'קנתה', 'kanta'], p1p: ['קָנִינוּ', 'קנינו', 'kaninu'], p2p: ['קְנִיתֶם', 'קניתם', 'knitem'], p3p: ['קָנוּ', 'קנו', 'kanu'],
+    pm: ['קוֹנֶה', 'קונה', 'kone'], pf: ['קוֹנָה', 'קונה', 'kona'], pmp: ['קוֹנִים', 'קונים', 'konim'], pfp: ['קוֹנוֹת', 'קונות', 'konot'],
+    f1: ['אֶקְנֶה', 'אקנה', 'ekne'], f2m: ['תִּקְנֶה', 'תקנה', 'tikne'], f2f: ['תִּקְנִי', 'תקני', 'tikni'], f3: ['יִקְנֶה', 'יקנה', 'yikne'],
+    f1p: ['נִקְנֶה', 'נקנה', 'nikne'], f2p: ['תִּקְנוּ', 'תקנו', 'tiknu'], f3p: ['יִקְנוּ', 'יקנו', 'yiknu'] },
     fam: [['קַנְיוֹן', 'קניון', 'kanyon', 'shopping mall'], ['קְנִיָּה', 'קנייה', 'kniya', 'purchase']] },
   { id: 'shta', root: ['שׁ', 'ת', 'ה'], g: 'lh', en: ['drink', 'drank', 'drinks'], f: {
-    inf: ['לִשְׁתּוֹת', 'לשתות', 'lishtot'], p1: ['שָׁתִיתִי', 'שתיתי', 'shatiti'], p3: ['שָׁתָה', 'שתה', 'shata'],
-    pm: ['שׁוֹתֶה', 'שותה', 'shote'], pf: ['שׁוֹתָה', 'שותה', 'shota'], f1: ['אֶשְׁתֶּה', 'אשתה', 'eshte'], f3: ['יִשְׁתֶּה', 'ישתה', 'yishte'] },
+    inf: ['לִשְׁתּוֹת', 'לשתות', 'lishtot'],
+    p1: ['שָׁתִיתִי', 'שתיתי', 'shatiti'], p2m: ['שָׁתִיתָ', 'שתית', 'shatita'], p2f: ['שָׁתִית', 'שתית', 'shatit'], p3: ['שָׁתָה', 'שתה', 'shata'],
+    p3f: ['שָׁתְתָה', 'שתתה', 'shateta'], p1p: ['שָׁתִינוּ', 'שתינו', 'shatinu'], p2p: ['שְׁתִיתֶם', 'שתיתם', 'shtitem'], p3p: ['שָׁתוּ', 'שתו', 'shatu'],
+    pm: ['שׁוֹתֶה', 'שותה', 'shote'], pf: ['שׁוֹתָה', 'שותה', 'shota'], pmp: ['שׁוֹתִים', 'שותים', 'shotim'], pfp: ['שׁוֹתוֹת', 'שותות', 'shotot'],
+    f1: ['אֶשְׁתֶּה', 'אשתה', 'eshte'], f2m: ['תִּשְׁתֶּה', 'תשתה', 'tishte'], f2f: ['תִּשְׁתִּי', 'תשתי', 'tishti'], f3: ['יִשְׁתֶּה', 'ישתה', 'yishte'],
+    f1p: ['נִשְׁתֶּה', 'נשתה', 'nishte'], f2p: ['תִּשְׁתּוּ', 'תשתו', 'tishtu'], f3p: ['יִשְׁתּוּ', 'ישתו', 'yishtu'] },
     fam: [['שְׁתִיָּה', 'שתייה', 'shtiya', 'drinking'], ['מִשְׁתֶּה', 'משתה', 'mishte', 'feast']] },
   { id: 'ra', root: ['ר', 'א', 'ה'], g: 'lh', en: ['see', 'saw', 'sees'], f: {
-    inf: ['לִרְאוֹת', 'לראות', "lir'ot"], p1: ['רָאִיתִי', 'ראיתי', "ra'iti"], p3: ['רָאָה', 'ראה', "ra'a"],
-    pm: ['רוֹאֶה', 'רואה', "ro'e"], pf: ['רוֹאָה', 'רואה', "ro'a"], f1: ['אֶרְאֶה', 'אראה', "er'e"], f3: ['יִרְאֶה', 'יראה', "yir'e"] },
+    inf: ['לִרְאוֹת', 'לראות', "lir'ot"],
+    p1: ['רָאִיתִי', 'ראיתי', "ra'iti"], p2m: ['רָאִיתָ', 'ראית', "ra'ita"], p2f: ['רָאִית', 'ראית', "ra'it"], p3: ['רָאָה', 'ראה', "ra'a"],
+    p3f: ['רָאֲתָה', 'ראתה', "ra'ata"], p1p: ['רָאִינוּ', 'ראינו', "ra'inu"], p2p: ['רְאִיתֶם', 'ראיתם', "re'item"], p3p: ['רָאוּ', 'ראו', "ra'u"],
+    pm: ['רוֹאֶה', 'רואה', "ro'e"], pf: ['רוֹאָה', 'רואה', "ro'a"], pmp: ['רוֹאִים', 'רואים', "ro'im"], pfp: ['רוֹאוֹת', 'רואות', "ro'ot"],
+    f1: ['אֶרְאֶה', 'אראה', "er'e"], f2m: ['תִּרְאֶה', 'תראה', "tir'e"], f2f: ['תִּרְאִי', 'תראי', "tir'i"], f3: ['יִרְאֶה', 'יראה', "yir'e"],
+    f1p: ['נִרְאֶה', 'נראה', "nir'e"], f2p: ['תִּרְאוּ', 'תראו', "tir'u"], f3p: ['יִרְאוּ', 'יראו', "yir'u"] },
     fam: [['מַרְאָה', 'מראה', "mar'a", 'mirror'], ['רְאָיָה', 'ראיה', "re'aya", 'proof, evidence']] },
+  // ---- Pi’el
+  { id: 'diber', root: ['ד', 'ב', 'ר'], g: 'piel', en: ['speak', 'spoke', 'speaks'], f: {
+    inf: ['לְדַבֵּר', 'לדבר', 'ledaber'],
+    p1: ['דִּבַּרְתִּי', 'דיברתי', 'dibarti'], p2m: ['דִּבַּרְתָּ', 'דיברת', 'dibarta'], p2f: ['דִּבַּרְתְּ', 'דיברת', 'dibart'], p3: ['דִּבֵּר', 'דיבר', 'diber'],
+    p3f: ['דִּבְּרָה', 'דיברה', 'dibra'], p1p: ['דִּבַּרְנוּ', 'דיברנו', 'dibarnu'], p2p: ['דִּבַּרְתֶּם', 'דיברתם', 'dibartem'], p3p: ['דִּבְּרוּ', 'דיברו', 'dibru'],
+    pm: ['מְדַבֵּר', 'מדבר', 'medaber'], pf: ['מְדַבֶּרֶת', 'מדברת', 'medaberet'], pmp: ['מְדַבְּרִים', 'מדברים', 'medabrim'], pfp: ['מְדַבְּרוֹת', 'מדברות', 'medabrot'],
+    f1: ['אֲדַבֵּר', 'אדבר', 'adaber'], f2m: ['תְּדַבֵּר', 'תדבר', 'tedaber'], f2f: ['תְּדַבְּרִי', 'תדברי', 'tedabri'], f3: ['יְדַבֵּר', 'ידבר', 'yedaber'],
+    f1p: ['נְדַבֵּר', 'נדבר', 'nedaber'], f2p: ['תְּדַבְּרוּ', 'תדברו', 'tedabru'], f3p: ['יְדַבְּרוּ', 'ידברו', 'yedabru'] },
+    fam: [['דִּבּוּר', 'דיבור', 'dibur', 'speech'], ['דָּבָר', 'דבר', 'davar', 'thing']] },
+  { id: 'siper', root: ['ס', 'פ', 'ר'], g: 'piel', en: ['tell', 'told', 'tells'], f: {
+    inf: ['לְסַפֵּר', 'לספר', 'lesaper'],
+    p1: ['סִפַּרְתִּי', 'סיפרתי', 'siparti'], p2m: ['סִפַּרְתָּ', 'סיפרת', 'siparta'], p2f: ['סִפַּרְתְּ', 'סיפרת', 'sipart'], p3: ['סִפֵּר', 'סיפר', 'siper'],
+    p3f: ['סִפְּרָה', 'סיפרה', 'sipra'], p1p: ['סִפַּרְנוּ', 'סיפרנו', 'siparnu'], p2p: ['סִפַּרְתֶּם', 'סיפרתם', 'sipartem'], p3p: ['סִפְּרוּ', 'סיפרו', 'sipru'],
+    pm: ['מְסַפֵּר', 'מספר', 'mesaper'], pf: ['מְסַפֶּרֶת', 'מספרת', 'mesaperet'], pmp: ['מְסַפְּרִים', 'מספרים', 'mesaprim'], pfp: ['מְסַפְּרוֹת', 'מספרות', 'mesaprot'],
+    f1: ['אֲסַפֵּר', 'אספר', 'asaper'], f2m: ['תְּסַפֵּר', 'תספר', 'tesaper'], f2f: ['תְּסַפְּרִי', 'תספרי', 'tesapri'], f3: ['יְסַפֵּר', 'יספר', 'yesaper'],
+    f1p: ['נְסַפֵּר', 'נספר', 'nesaper'], f2p: ['תְּסַפְּרוּ', 'תספרו', 'tesapru'], f3p: ['יְסַפְּרוּ', 'יספרו', 'yesapru'] },
+    fam: [['סִפּוּר', 'סיפור', 'sipur', 'story'], ['סֵפֶר', 'ספר', 'sefer', 'book']] },
+  { id: 'bikesh', root: ['ב', 'ק', 'שׁ'], g: 'piel', en: ['ask for', 'asked for', 'asks for'], f: {
+    inf: ['לְבַקֵּשׁ', 'לבקש', 'levakesh'],
+    p1: ['בִּקַּשְׁתִּי', 'ביקשתי', 'bikashti'], p2m: ['בִּקַּשְׁתָּ', 'ביקשת', 'bikashta'], p2f: ['בִּקַּשְׁתְּ', 'ביקשת', 'bikasht'], p3: ['בִּקֵּשׁ', 'ביקש', 'bikesh'],
+    p3f: ['בִּקְּשָׁה', 'ביקשה', 'biksha'], p1p: ['בִּקַּשְׁנוּ', 'ביקשנו', 'bikashnu'], p2p: ['בִּקַּשְׁתֶּם', 'ביקשתם', 'bikashtem'], p3p: ['בִּקְּשׁוּ', 'ביקשו', 'bikshu'],
+    pm: ['מְבַקֵּשׁ', 'מבקש', 'mevakesh'], pf: ['מְבַקֶּשֶׁת', 'מבקשת', 'mevakeshet'], pmp: ['מְבַקְּשִׁים', 'מבקשים', 'mevakshim'], pfp: ['מְבַקְּשׁוֹת', 'מבקשות', 'mevakshot'],
+    f1: ['אֲבַקֵּשׁ', 'אבקש', 'avakesh'], f2m: ['תְּבַקֵּשׁ', 'תבקש', 'tevakesh'], f2f: ['תְּבַקְּשִׁי', 'תבקשי', 'tevakshi'], f3: ['יְבַקֵּשׁ', 'יבקש', 'yevakesh'],
+    f1p: ['נְבַקֵּשׁ', 'נבקש', 'nevakesh'], f2p: ['תְּבַקְּשׁוּ', 'תבקשו', 'tevakshu'], f3p: ['יְבַקְּשׁוּ', 'יבקשו', 'yevakshu'] },
+    fam: [['בַּקָּשָׁה', 'בקשה', 'bakasha', 'request'], ['בְּבַקָּשָׁה', 'בבקשה', 'bevakasha', 'please']] },
+  { id: 'shilem', root: ['שׁ', 'ל', 'ם'], g: 'piel', en: ['pay', 'paid', 'pays'], f: {
+    inf: ['לְשַׁלֵּם', 'לשלם', 'leshalem'],
+    p1: ['שִׁלַּמְתִּי', 'שילמתי', 'shilamti'], p2m: ['שִׁלַּמְתָּ', 'שילמת', 'shilamta'], p2f: ['שִׁלַּמְתְּ', 'שילמת', 'shilamt'], p3: ['שִׁלֵּם', 'שילם', 'shilem'],
+    p3f: ['שִׁלְּמָה', 'שילמה', 'shilma'], p1p: ['שִׁלַּמְנוּ', 'שילמנו', 'shilamnu'], p2p: ['שִׁלַּמְתֶּם', 'שילמתם', 'shilamtem'], p3p: ['שִׁלְּמוּ', 'שילמו', 'shilmu'],
+    pm: ['מְשַׁלֵּם', 'משלם', 'meshalem'], pf: ['מְשַׁלֶּמֶת', 'משלמת', 'meshalemet'], pmp: ['מְשַׁלְּמִים', 'משלמים', 'meshalmim'], pfp: ['מְשַׁלְּמוֹת', 'משלמות', 'meshalmot'],
+    f1: ['אֲשַׁלֵּם', 'אשלם', 'ashalem'], f2m: ['תְּשַׁלֵּם', 'תשלם', 'teshalem'], f2f: ['תְּשַׁלְּמִי', 'תשלמי', 'teshalmi'], f3: ['יְשַׁלֵּם', 'ישלם', 'yeshalem'],
+    f1p: ['נְשַׁלֵּם', 'נשלם', 'neshalem'], f2p: ['תְּשַׁלְּמוּ', 'תשלמו', 'teshalmu'], f3p: ['יְשַׁלְּמוּ', 'ישלמו', 'yeshalmu'] },
+    fam: [['תַּשְׁלוּם', 'תשלום', 'tashlum', 'payment'], ['שָׁלוֹם', 'שלום', 'shalom', 'peace; hello']] },
+  { id: 'kibel', root: ['ק', 'ב', 'ל'], g: 'piel', en: ['receive', 'received', 'receives'], f: {
+    inf: ['לְקַבֵּל', 'לקבל', 'lekabel'],
+    p1: ['קִבַּלְתִּי', 'קיבלתי', 'kibalti'], p2m: ['קִבַּלְתָּ', 'קיבלת', 'kibalta'], p2f: ['קִבַּלְתְּ', 'קיבלת', 'kibalt'], p3: ['קִבֵּל', 'קיבל', 'kibel'],
+    p3f: ['קִבְּלָה', 'קיבלה', 'kibla'], p1p: ['קִבַּלְנוּ', 'קיבלנו', 'kibalnu'], p2p: ['קִבַּלְתֶּם', 'קיבלתם', 'kibaltem'], p3p: ['קִבְּלוּ', 'קיבלו', 'kiblu'],
+    pm: ['מְקַבֵּל', 'מקבל', 'mekabel'], pf: ['מְקַבֶּלֶת', 'מקבלת', 'mekabelet'], pmp: ['מְקַבְּלִים', 'מקבלים', 'mekablim'], pfp: ['מְקַבְּלוֹת', 'מקבלות', 'mekablot'],
+    f1: ['אֲקַבֵּל', 'אקבל', 'akabel'], f2m: ['תְּקַבֵּל', 'תקבל', 'tekabel'], f2f: ['תְּקַבְּלִי', 'תקבלי', 'tekabli'], f3: ['יְקַבֵּל', 'יקבל', 'yekabel'],
+    f1p: ['נְקַבֵּל', 'נקבל', 'nekabel'], f2p: ['תְּקַבְּלוּ', 'תקבלו', 'tekablu'], f3p: ['יְקַבְּלוּ', 'יקבלו', 'yekablu'] },
+    fam: [['קַבָּלָה', 'קבלה', 'kabala', 'receipt; reception'], ['מְקֻבָּל', 'מקובל', 'mekubal', 'accepted, usual']] },
+  { id: 'limed', root: ['ל', 'מ', 'ד'], g: 'piel', en: ['teach', 'taught', 'teaches'], f: {
+    inf: ['לְלַמֵּד', 'ללמד', 'lelamed'],
+    p1: ['לִמַּדְתִּי', 'לימדתי', 'limadeti'], p2m: ['לִמַּדְתָּ', 'לימדת', 'limadeta'], p2f: ['לִמַּדְתְּ', 'לימדת', 'limadet'], p3: ['לִמֵּד', 'לימד', 'limed'],
+    p3f: ['לִמְּדָה', 'לימדה', 'limda'], p1p: ['לִמַּדְנוּ', 'לימדנו', 'limadnu'], p2p: ['לִמַּדְתֶּם', 'לימדתם', 'limadetem'], p3p: ['לִמְּדוּ', 'לימדו', 'limdu'],
+    pm: ['מְלַמֵּד', 'מלמד', 'melamed'], pf: ['מְלַמֶּדֶת', 'מלמדת', 'melamedet'], pmp: ['מְלַמְּדִים', 'מלמדים', 'melamdim'], pfp: ['מְלַמְּדוֹת', 'מלמדות', 'melamdot'],
+    f1: ['אֲלַמֵּד', 'אלמד', 'alamed'], f2m: ['תְּלַמֵּד', 'תלמד', 'telamed'], f2f: ['תְּלַמְּדִי', 'תלמדי', 'telamdi'], f3: ['יְלַמֵּד', 'ילמד', 'yelamed'],
+    f1p: ['נְלַמֵּד', 'נלמד', 'nelamed'], f2p: ['תְּלַמְּדוּ', 'תלמדו', 'telamdu'], f3p: ['יְלַמְּדוּ', 'ילמדו', 'yelamdu'] },
+    fam: [['מְלַמֵּד', 'מלמד', 'melamed', 'teacher (traditional)'], ['מְלֻמָּד', 'מלומד', 'melumad', 'learned; scholar']],
+    note: 'Same root as לָמַד “learn”: the Pi’el turns learning into teaching.' },
+  // ---- Hif’il
+  { id: 'hizmin', root: ['ז', 'מ', 'ן'], g: 'hifil', en: ['invite', 'invited', 'invites'], f: {
+    inf: ['לְהַזְמִין', 'להזמין', 'lehazmin'],
+    p1: ['הִזְמַנְתִּי', 'הזמנתי', 'hizmanti'], p2m: ['הִזְמַנְתָּ', 'הזמנת', 'hizmanta'], p2f: ['הִזְמַנְתְּ', 'הזמנת', 'hizmant'], p3: ['הִזְמִין', 'הזמין', 'hizmin'],
+    p3f: ['הִזְמִינָה', 'הזמינה', 'hizmina'], p1p: ['הִזְמַנּוּ', 'הזמנו', 'hizmanu'], p2p: ['הִזְמַנְתֶּם', 'הזמנתם', 'hizmantem'], p3p: ['הִזְמִינוּ', 'הזמינו', 'hizminu'],
+    pm: ['מַזְמִין', 'מזמין', 'mazmin'], pf: ['מַזְמִינָה', 'מזמינה', 'mazmina'], pmp: ['מַזְמִינִים', 'מזמינים', 'mazminim'], pfp: ['מַזְמִינוֹת', 'מזמינות', 'mazminot'],
+    f1: ['אַזְמִין', 'אזמין', 'azmin'], f2m: ['תַּזְמִין', 'תזמין', 'tazmin'], f2f: ['תַּזְמִינִי', 'תזמיני', 'tazmini'], f3: ['יַזְמִין', 'יזמין', 'yazmin'],
+    f1p: ['נַזְמִין', 'נזמין', 'nazmin'], f2p: ['תַּזְמִינוּ', 'תזמינו', 'tazminu'], f3p: ['יַזְמִינוּ', 'יזמינו', 'yazminu'] },
+    fam: [['הַזְמָנָה', 'הזמנה', 'hazmana', 'invitation; order'], ['זְמַן', 'זמן', 'zman', 'time']],
+    note: 'Also “to order”, as in a café: הִזְמַנְתִּי קָפֶה. In “we invited”, the root ן melts into the ending: הִזְמַנּוּ.' },
+  { id: 'hirgish', root: ['ר', 'ג', 'שׁ'], g: 'hifil', en: ['feel', 'felt', 'feels'], f: {
+    inf: ['לְהַרְגִּישׁ', 'להרגיש', 'lehargish'],
+    p1: ['הִרְגַּשְׁתִּי', 'הרגשתי', 'hirgashti'], p2m: ['הִרְגַּשְׁתָּ', 'הרגשת', 'hirgashta'], p2f: ['הִרְגַּשְׁתְּ', 'הרגשת', 'hirgasht'], p3: ['הִרְגִּישׁ', 'הרגיש', 'hirgish'],
+    p3f: ['הִרְגִּישָׁה', 'הרגישה', 'hirgisha'], p1p: ['הִרְגַּשְׁנוּ', 'הרגשנו', 'hirgashnu'], p2p: ['הִרְגַּשְׁתֶּם', 'הרגשתם', 'hirgashtem'], p3p: ['הִרְגִּישׁוּ', 'הרגישו', 'hirgishu'],
+    pm: ['מַרְגִּישׁ', 'מרגיש', 'margish'], pf: ['מַרְגִּישָׁה', 'מרגישה', 'margisha'], pmp: ['מַרְגִּישִׁים', 'מרגישים', 'margishim'], pfp: ['מַרְגִּישׁוֹת', 'מרגישות', 'margishot'],
+    f1: ['אַרְגִּישׁ', 'ארגיש', 'argish'], f2m: ['תַּרְגִּישׁ', 'תרגיש', 'targish'], f2f: ['תַּרְגִּישִׁי', 'תרגישי', 'targishi'], f3: ['יַרְגִּישׁ', 'ירגיש', 'yargish'],
+    f1p: ['נַרְגִּישׁ', 'נרגיש', 'nargish'], f2p: ['תַּרְגִּישׁוּ', 'תרגישו', 'targishu'], f3p: ['יַרְגִּישׁוּ', 'ירגישו', 'yargishu'] },
+    fam: [['הַרְגָּשָׁה', 'הרגשה', 'hargasha', 'feeling'], ['רֶגֶשׁ', 'רגש', 'regesh', 'emotion']] },
+  { id: 'hisbir', root: ['ס', 'ב', 'ר'], g: 'hifil', en: ['explain', 'explained', 'explains'], f: {
+    inf: ['לְהַסְבִּיר', 'להסביר', 'lehasbir'],
+    p1: ['הִסְבַּרְתִּי', 'הסברתי', 'hisbarti'], p2m: ['הִסְבַּרְתָּ', 'הסברת', 'hisbarta'], p2f: ['הִסְבַּרְתְּ', 'הסברת', 'hisbart'], p3: ['הִסְבִּיר', 'הסביר', 'hisbir'],
+    p3f: ['הִסְבִּירָה', 'הסבירה', 'hisbira'], p1p: ['הִסְבַּרְנוּ', 'הסברנו', 'hisbarnu'], p2p: ['הִסְבַּרְתֶּם', 'הסברתם', 'hisbartem'], p3p: ['הִסְבִּירוּ', 'הסבירו', 'hisbiru'],
+    pm: ['מַסְבִּיר', 'מסביר', 'masbir'], pf: ['מַסְבִּירָה', 'מסבירה', 'masbira'], pmp: ['מַסְבִּירִים', 'מסבירים', 'masbirim'], pfp: ['מַסְבִּירוֹת', 'מסבירות', 'masbirot'],
+    f1: ['אַסְבִּיר', 'אסביר', 'asbir'], f2m: ['תַּסְבִּיר', 'תסביר', 'tasbir'], f2f: ['תַּסְבִּירִי', 'תסבירי', 'tasbiri'], f3: ['יַסְבִּיר', 'יסביר', 'yasbir'],
+    f1p: ['נַסְבִּיר', 'נסביר', 'nasbir'], f2p: ['תַּסְבִּירוּ', 'תסבירו', 'tasbiru'], f3p: ['יַסְבִּירוּ', 'יסבירו', 'yasbiru'] },
+    fam: [['הֶסְבֵּר', 'הסבר', 'hesber', 'explanation'], ['סָבִיר', 'סביר', 'savir', 'reasonable, likely']] },
+  { id: 'hitchil', root: ['ת', 'ח', 'ל'], g: 'hifil', en: ['begin', 'began', 'begins'], f: {
+    inf: ['לְהַתְחִיל', 'להתחיל', 'lehatchil'],
+    p1: ['הִתְחַלְתִּי', 'התחלתי', 'hitchalti'], p2m: ['הִתְחַלְתָּ', 'התחלת', 'hitchalta'], p2f: ['הִתְחַלְתְּ', 'התחלת', 'hitchalt'], p3: ['הִתְחִיל', 'התחיל', 'hitchil'],
+    p3f: ['הִתְחִילָה', 'התחילה', 'hitchila'], p1p: ['הִתְחַלְנוּ', 'התחלנו', 'hitchalnu'], p2p: ['הִתְחַלְתֶּם', 'התחלתם', 'hitchaltem'], p3p: ['הִתְחִילוּ', 'התחילו', 'hitchilu'],
+    pm: ['מַתְחִיל', 'מתחיל', 'matchil'], pf: ['מַתְחִילָה', 'מתחילה', 'matchila'], pmp: ['מַתְחִילִים', 'מתחילים', 'matchilim'], pfp: ['מַתְחִילוֹת', 'מתחילות', 'matchilot'],
+    f1: ['אַתְחִיל', 'אתחיל', 'atchil'], f2m: ['תַּתְחִיל', 'תתחיל', 'tatchil'], f2f: ['תַּתְחִילִי', 'תתחילי', 'tatchili'], f3: ['יַתְחִיל', 'יתחיל', 'yatchil'],
+    f1p: ['נַתְחִיל', 'נתחיל', 'natchil'], f2p: ['תַּתְחִילוּ', 'תתחילו', 'tatchilu'], f3p: ['יַתְחִילוּ', 'יתחילו', 'yatchilu'] },
+    fam: [['הַתְחָלָה', 'התחלה', 'hatchala', 'beginning'], ['תְּחִלָּה', 'תחילה', 'tchila', 'start; at first']] },
+  { id: 'himshich', root: ['מ', 'שׁ', 'ך'], g: 'hifil', en: ['continue', 'continued', 'continues'], f: {
+    inf: ['לְהַמְשִׁיךְ', 'להמשיך', 'lehamshich'],
+    p1: ['הִמְשַׁכְתִּי', 'המשכתי', 'himshachti'], p2m: ['הִמְשַׁכְתָּ', 'המשכת', 'himshachta'], p2f: ['הִמְשַׁכְתְּ', 'המשכת', 'himshacht'], p3: ['הִמְשִׁיךְ', 'המשיך', 'himshich'],
+    p3f: ['הִמְשִׁיכָה', 'המשיכה', 'himshicha'], p1p: ['הִמְשַׁכְנוּ', 'המשכנו', 'himshachnu'], p2p: ['הִמְשַׁכְתֶּם', 'המשכתם', 'himshachtem'], p3p: ['הִמְשִׁיכוּ', 'המשיכו', 'himshichu'],
+    pm: ['מַמְשִׁיךְ', 'ממשיך', 'mamshich'], pf: ['מַמְשִׁיכָה', 'ממשיכה', 'mamshicha'], pmp: ['מַמְשִׁיכִים', 'ממשיכים', 'mamshichim'], pfp: ['מַמְשִׁיכוֹת', 'ממשיכות', 'mamshichot'],
+    f1: ['אַמְשִׁיךְ', 'אמשיך', 'amshich'], f2m: ['תַּמְשִׁיךְ', 'תמשיך', 'tamshich'], f2f: ['תַּמְשִׁיכִי', 'תמשיכי', 'tamshichi'], f3: ['יַמְשִׁיךְ', 'ימשיך', 'yamshich'],
+    f1p: ['נַמְשִׁיךְ', 'נמשיך', 'namshich'], f2p: ['תַּמְשִׁיכוּ', 'תמשיכו', 'tamshichu'], f3p: ['יַמְשִׁיכוּ', 'ימשיכו', 'yamshichu'] },
+    fam: [['הֶמְשֵׁךְ', 'המשך', 'hemshech', 'continuation'], ['מֶשֶׁךְ', 'משך', 'meshech', 'duration']] },
+  { id: 'hifsik', root: ['פ', 'ס', 'ק'], g: 'hifil', en: ['stop', 'stopped', 'stops'], f: {
+    inf: ['לְהַפְסִיק', 'להפסיק', 'lehafsik'],
+    p1: ['הִפְסַקְתִּי', 'הפסקתי', 'hifsakti'], p2m: ['הִפְסַקְתָּ', 'הפסקת', 'hifsakta'], p2f: ['הִפְסַקְתְּ', 'הפסקת', 'hifsakt'], p3: ['הִפְסִיק', 'הפסיק', 'hifsik'],
+    p3f: ['הִפְסִיקָה', 'הפסיקה', 'hifsika'], p1p: ['הִפְסַקְנוּ', 'הפסקנו', 'hifsaknu'], p2p: ['הִפְסַקְתֶּם', 'הפסקתם', 'hifsaktem'], p3p: ['הִפְסִיקוּ', 'הפסיקו', 'hifsiku'],
+    pm: ['מַפְסִיק', 'מפסיק', 'mafsik'], pf: ['מַפְסִיקָה', 'מפסיקה', 'mafsika'], pmp: ['מַפְסִיקִים', 'מפסיקים', 'mafsikim'], pfp: ['מַפְסִיקוֹת', 'מפסיקות', 'mafsikot'],
+    f1: ['אַפְסִיק', 'אפסיק', 'afsik'], f2m: ['תַּפְסִיק', 'תפסיק', 'tafsik'], f2f: ['תַּפְסִיקִי', 'תפסיקי', 'tafsiki'], f3: ['יַפְסִיק', 'יפסיק', 'yafsik'],
+    f1p: ['נַפְסִיק', 'נפסיק', 'nafsik'], f2p: ['תַּפְסִיקוּ', 'תפסיקו', 'tafsiku'], f3p: ['יַפְסִיקוּ', 'יפסיקו', 'yafsiku'] },
+    fam: [['הַפְסָקָה', 'הפסקה', 'hafsaka', 'break, pause'], ['פִּסְקָה', 'פסקה', 'piska', 'paragraph']] },
 ];
 
 const RSLOTS = [
-  { id: 'inf', tense: 'Infinitive', en: v => 'to ' + v.en[0] },
-  { id: 'p1', tense: 'Past', en: v => 'I ' + v.en[1] },
-  { id: 'p3', tense: 'Past', en: v => 'he ' + v.en[1] },
-  { id: 'pm', tense: 'Present', en: v => 'he ' + v.en[2] },
-  { id: 'pf', tense: 'Present', en: v => 'she ' + v.en[2] },
-  { id: 'f1', tense: 'Future', en: v => 'I will ' + v.en[0] },
-  { id: 'f3', tense: 'Future', en: v => 'he will ' + v.en[0] },
+  { id: 'inf', tense: 'Infinitive', who: '', en: v => 'to ' + v.en[0] },
+  { id: 'p1', tense: 'Past', who: 'I', en: v => 'I ' + v.en[1] },
+  { id: 'p2m', tense: 'Past', who: 'you (m.)', en: v => 'you (m.) ' + v.en[1] },
+  { id: 'p2f', tense: 'Past', who: 'you (f.)', en: v => 'you (f.) ' + v.en[1] },
+  { id: 'p3', tense: 'Past', who: 'he', en: v => 'he ' + v.en[1] },
+  { id: 'p3f', tense: 'Past', who: 'she', en: v => 'she ' + v.en[1] },
+  { id: 'p1p', tense: 'Past', who: 'we', en: v => 'we ' + v.en[1] },
+  { id: 'p2p', tense: 'Past', who: 'you (pl.)', en: v => 'you (pl.) ' + v.en[1] },
+  { id: 'p3p', tense: 'Past', who: 'they', en: v => 'they ' + v.en[1] },
+  { id: 'pm', tense: 'Present', who: 'he', en: v => 'he ' + v.en[2] },
+  { id: 'pf', tense: 'Present', who: 'she', en: v => 'she ' + v.en[2] },
+  { id: 'pmp', tense: 'Present', who: 'they (m.)', en: v => 'they (m.) ' + v.en[0] },
+  { id: 'pfp', tense: 'Present', who: 'they (f.)', en: v => 'they (f.) ' + v.en[0] },
+  { id: 'f1', tense: 'Future', who: 'I', en: v => 'I will ' + v.en[0] },
+  { id: 'f2m', tense: 'Future', who: 'you (m.) / she', en: v => 'you (m.) / she will ' + v.en[0] },
+  { id: 'f2f', tense: 'Future', who: 'you (f.)', en: v => 'you (f.) will ' + v.en[0] },
+  { id: 'f3', tense: 'Future', who: 'he', en: v => 'he will ' + v.en[0] },
+  { id: 'f1p', tense: 'Future', who: 'we', en: v => 'we will ' + v.en[0] },
+  { id: 'f2p', tense: 'Future', who: 'you (pl.)', en: v => 'you (pl.) will ' + v.en[0] },
+  { id: 'f3p', tense: 'Future', who: 'they', en: v => 'they will ' + v.en[0] },
 ];
+// the seven forms the drills started with: a lighter set to practise first
+const CORE_SLOTS = ['inf', 'p1', 'p3', 'pm', 'pf', 'f1', 'f3'];
+const TENSES = ['Past', 'Present', 'Future'];
 // one object per verb form, shaped like a phrase-drill variant (he / pl / tr / en / tag) so speakBtn and finishQ work on it
 ROOTS.forEach(v => {
+  v.b = v.g === 'piel' || v.g === 'hifil' ? v.g : 'paal';
   v.forms = {};
   RSLOTS.forEach(s => {
     const [he, pl, tr] = v.f[s.id];
@@ -3061,7 +3394,9 @@ const RMODES = [
   { id: 'which-form', title: 'Who and when?', sub: 'See a verb form, pick its person and tense' },
   { id: 'make-form', title: 'Build the form', sub: 'See a root and a meaning, pick the right form' },
 ];
-const RT = { group: LS.get('rGroup', 'all'), open: new Set() };
+const RT = { group: LS.get('rGroup', 'all'), forms: LS.get('rForms', 'all'), tense: LS.get('rTense', 'Past'), open: new Set() };
+if (!TENSES.includes(RT.tense)) RT.tense = 'Past';
+if (RT.forms !== 'core') RT.forms = 'all';
 if (RT.group !== 'all' && !ROOT_GROUPS.some(g => g.id === RT.group)) RT.group = 'all';
 const rGroupOf = id => ROOT_GROUPS.find(g => g.id === id);
 const rPool = () => RT.group === 'all' ? ROOTS : ROOTS.filter(v => v.g === RT.group);
@@ -3069,16 +3404,41 @@ const rootLabel = v => v.root.join('-');
 /** English text with any Hebrew in it set in the Hebrew face (ח, ע״ו, קָם …) */
 const mixed = text => String(text).split(/([\u0590-\u05FF][\u0590-\u05FF״׳]*)/).map((part, i) => i % 2 ? h('span', { class: 'he-inl', lang: 'he', text: part }) : part);
 // which forms each verb's note is about, so drill feedback only shows a note where it applies
-const NOTE_SLOTS = { rkd: ['p1'], lmd: ['p1'], avd: ['p1'], yrd: ['p1'], akl: ['pm', 'f1'], amr: ['inf', 'f1', 'f3'], ahv: ['f1', 'f3'],
-  nsa: ['inf', 'pf', 'f1', 'f3'], ntn: ['p1', 'inf'], yshv: ['p3', 'f3'], hlch: ['inf', 'f1', 'f3'], kum: ['p3', 'pm'], sim: ['p3', 'pm'] };
+const FUT = ['f1', 'f2m', 'f2f', 'f3', 'f1p', 'f2p', 'f3p'], T_END = ['p1', 'p2m', 'p2f', 'p2p'];
+const NOTE_SLOTS = { rkd: T_END, lmd: T_END, avd: T_END, yrd: T_END, akl: ['pm', 'f1'], amr: ['inf', ...FUT], ahv: FUT,
+  nsa: ['inf', 'pf', ...FUT], ntn: ['inf', 'p1', 'p2m', 'p2f', 'p1p', 'p2p'], yshv: ['p3', 'f3', 'p3p', 'f3p'], hlch: ['inf', ...FUT],
+  kum: ['p3', 'pm', 'p3f', 'pf'], sim: ['p3', 'pm', 'p3f', 'pf'], hizmin: ['p1', 'p1p'] };
 const noteFits = f => !!f.verb.note && (!NOTE_SLOTS[f.verb.id] || NOTE_SLOTS[f.verb.id].includes(f.slot.id));
-// the letter a form starts with that is grammar, not root: ל of the infinitive, א of "I will", י of "he will"
-const PREFIX = { inf: ['ל', '“to …”'], f1: ['א', '“I will”'], f3: ['י', '“he will”'] };
-function prefixTrap(f, picked) {
-  const pre = PREFIX[f.slot.id], first = heClusters(f.he)[0];
-  if (!pre || !picked || first.b !== pre[0] || baseOf(f.verb.root[0][0]) === pre[0] || baseOf(picked.root[0][0]) !== pre[0]) return null;
-  return ['The ', h('span', { class: 'he-inl', lang: 'he', text: first.t }), ` at the start is the prefix for ${pre[1]}, not a root letter.`];
+/** how many leading letters of a form are grammar, not root: the ל(ה) of the infinitive, the future prefix,
+    the מ of the Pi'el / Hif'il present, the ה of the Hif'il past */
+function prefixLen(f) {
+  const t = f.slot.tense, b = f.verb.b;
+  if (t === 'Infinitive') return b === 'hifil' ? 2 : 1;
+  if (t === 'Future') return 1;
+  if (t === 'Present') return b === 'paal' ? 0 : 1;
+  return b === 'hifil' ? 1 : 0;
 }
+function prefixName(f) {
+  const t = f.slot.tense;
+  return t === 'Infinitive' ? 'the prefix for “to …”' : t === 'Future' ? `the prefix for “${f.slot.who} will”` : t === 'Present' ? 'the present-tense prefix' : 'the Hif’il past prefix';
+}
+// the learner picked a root that starts with a prefix letter the real root doesn't start with
+function prefixTrap(f, picked) {
+  const n = prefixLen(f), pre = heClusters(f.he).slice(0, n), letters = pre.map(c => c.b);
+  if (!n || !picked || !letters.includes(baseOf(picked.root[0][0])) || letters.includes(baseOf(f.verb.root[0][0]))) return null;
+  return ['The ', h('span', { class: 'he-inl', lang: 'he', text: pre.map(c => c.t).join('') }), ` at the start is ${prefixName(f)}, not a root letter.`];
+}
+// the same for endings: שׁוֹמְרִים also spells שׂ-י-ם, but its -ים is the plural ending
+const SUFFIX_LEN = { p1: 2, p2m: 1, p2f: 1, p3f: 1, p1p: 2, p2p: 2, p3p: 1, pf: 1, pmp: 2, pfp: 2, f2f: 1, f2p: 1, f3p: 1 };
+function suffixTrap(f, picked) {
+  const n = SUFFIX_LEN[f.slot.id] || 0, cl = heClusters(f.he).filter(c => c.b), end = cl.slice(cl.length - n), letters = end.map(c => c.b);
+  if (!n || !picked || !letters.includes(baseOf(picked.root[2][0])) || letters.includes(baseOf(f.verb.root[2][0]))) return null;
+  const word = cl.map(c => c.b), want = picked.root.map(r => baseOf(r[0]));
+  let i = 0; for (const c of word) if (c === want[i]) i++;
+  if (i < want.length) return null;                            // only when that root really can be read into the word
+  return ['The ', h('span', { class: 'he-inl', lang: 'he', text: end.map(c => c.t).join('') }), ` at the end is the ending for “${f.slot.who}”, not a root letter.`];
+}
+const rootTrap = (f, picked) => prefixTrap(f, picked) || suffixTrap(f, picked);
 function rStat(mode) {
   const all = DR.scores.roots || {}, list = mode ? [mode] : RMODES.map(m => m.id);
   return list.reduce((a, id) => { const s = all[id]; if (s) { a.c += s.c || 0; a.n += s.n || 0; } return a; }, { c: 0, n: 0 });
@@ -3119,7 +3479,7 @@ function rootWord(word, root, cls, skip) {
     rootMarks(word, root, skip).map(c => c.root ? h('b', { class: 'rl', text: c.t }) : c.t));
 }
 const heR = f => DR.niqqud ? f.he : f.pl;
-const rSkip = f => /^(inf|f1|f3)$/.test(f.slot.id) ? 1 : 0;
+const rSkip = prefixLen;
 const formWord = (f, text, cls) => rootWord(text, f.verb.root, cls, rSkip(f));
 // without niqqud some forms of one verb look the same (אוכל, ישב, קונה) — keep the dots on those so they stay tellable
 const rClash = f => RSLOTS.some(s => { const x = f.verb.forms[s.id]; return x.pl === f.pl && x.he !== f.he; });
@@ -3131,19 +3491,30 @@ function renderRoots(mode) {
   if (!RMODES.some(m => m.id === mode)) { location.replace('#/drills/roots'); return; }
   startRootSession(mode);
 }
+function verbRow(f) {
+  return h('div', { class: 'r-row' },
+    h('span', { class: 'r-lbl' }, f.en),
+    h('span', { class: 'r-heb' }, formWord(f, heR(f)), h('span', { class: 'tr', text: f.tr })),
+    speakBtn(f));
+}
+/** Past · Present · Future switcher; the choice is shared by every open verb */
+function tenseTable(v) {
+  const box = h('div', { class: 'r-tense', dataset: { verb: v.id } });
+  const paint = () => mount(box,
+    h('div', { class: 'seg r-seg', role: 'group', 'aria-label': 'Tense' }, TENSES.map(t => h('button', { type: 'button', 'aria-pressed': String(RT.tense === t), text: t,
+      onclick: () => { RT.tense = t; LS.set('rTense', t); $$('.r-tense').forEach(el => el.paint && el.paint()); } }))),
+    RSLOTS.filter(s => s.tense === RT.tense).map(s => verbRow(v.forms[s.id])));
+  box.paint = paint;
+  paint();
+  return box;
+}
 function verbCard(v) {
   return h('details', { class: 'r-verb', open: RT.open.has(v.id), ontoggle: e => RT.open[e.currentTarget.open ? 'add' : 'delete'](v.id) },
     h('summary', null,
       h('span', { class: 'r-root', lang: 'he', dir: 'rtl', text: rootLabel(v) }),
       h('span', { class: 'r-gloss', text: 'to ' + v.en[0] }),
       h('span', { class: 'r-inf', lang: 'he', dir: 'rtl', text: heR(v.forms.inf) })),
-    h('div', { class: 'r-table' }, RSLOTS.map(s => {
-      const f = v.forms[s.id];
-      return h('div', { class: 'r-row' },
-        h('span', { class: 'r-lbl' }, h('small', { text: s.tense }), f.en),
-        h('span', { class: 'r-heb' }, formWord(f, heR(f)), h('span', { class: 'tr', text: f.tr })),
-        speakBtn(f));
-    })),
+    h('div', { class: 'r-table' }, verbRow(v.forms.inf), tenseTable(v)),
     v.note && h('p', { class: 'r-note' }, mixed(v.note)),
     h('div', { class: 'r-fam' }, h('small', { text: 'Same root' }),
       v.fam.map(w => h('span', { class: 'r-famw' }, rootWord(DR.niqqud ? w[0] : w[1], v.root), h('span', { class: 'tr', text: w[2] }), h('span', { text: w[3] })))));
@@ -3156,9 +3527,13 @@ function renderRootsHome() {
   mount(dRoot,
     h('a', { class: 'back', href: '#/drills' }, icon('back'), 'Topics'),
     h('div', { class: 'lesson-head' }, h('h1', null, 'Verb roots ', h('span', { class: 'he', lang: 'he', text: 'שָׁרָשִׁים', style: 'color:var(--accent);font-weight:500;margin-inline-start:.2em' }))),
-    h('p', { class: 'r-lede', text: 'Each verb is three root letters poured into a mold. All of these are Pa’al, the basic mold. Regular roots fill it exactly. The others bend it in a few predictable ways, sorted into groups below.' }),
-    h('div', { class: 'sec-h' }, h('h2', { text: 'Drill' }), h('small', null, mixed(RT.group === 'all' ? `all ${pool.length} verbs` : `${pool.length} verbs · ${rGroupOf(RT.group).en}`))),
+    h('p', { class: 'r-lede', text: 'Each verb is three root letters poured into a mold, called a binyan. Most of these are Pa’al, the basic mold, sorted by how their roots bend it. Pi’el and Hif’il, two more molds, come last. Every verb has its full set of forms: I, you, he, she, we, you all and they, in past, present and future.' }),
+    h('div', { class: 'sec-h' }, h('h2', { text: 'Drill' }), h('small', null, mixed((RT.group === 'all' ? `all ${pool.length} verbs` : `${pool.length} verbs · ${rGroupOf(RT.group).en}`) + (RT.forms === 'core' ? ' · core forms' : '')))),
     h('div', { class: 'd-opts r-groups', role: 'group', 'aria-label': 'Which verbs to drill' }, groupChip('all', 'All verbs'), ROOT_GROUPS.map(g => groupChip(g.id, g.en))),
+    h('div', { class: 'd-opts r-forms', role: 'group', 'aria-label': 'Which forms to drill' },
+      [['all', `All ${RSLOTS.length} forms`], ['core', `Core ${CORE_SLOTS.length} forms`]].map(([id, label]) =>
+        h('button', { class: 'chip', 'aria-pressed': String(RT.forms === id), text: label, onclick: () => { RT.forms = id; LS.set('rForms', id); renderRootsHome(); } })),
+      RT.forms === 'core' && h('small', { class: 'r-core-hint', text: 'To …, I / he in the past, he / she in the present, I / he in the future.' })),
     h('div', { class: 'modes' }, RMODES.map(m => {
       const s = rStat(m.id);
       return h('a', { class: 'mode', href: '#/drills/roots/' + m.id },
@@ -3171,13 +3546,15 @@ function renderRootsHome() {
       h('div', { class: 'r-gh' }, h('strong', null, mixed(g.en)), h('span', { class: 'he', lang: 'he', dir: 'rtl', text: g.he })),
       h('p', { class: 'r-tip' }, mixed(g.tip)),
       h('div', { class: 'r-verbs' }, ROOTS.filter(v => v.g === g.id).map(verbCard)))),
-    h('p', { class: 'r-src' }, 'Forms checked against ', h('a', { href: 'https://www.pealim.com', target: '_blank', rel: 'noopener', text: 'pealim.com' }), '.'));
+    h('p', { class: 'r-src' }, 'The seven core forms of each Pa’al verb were checked against ', h('a', { href: 'https://www.pealim.com', target: '_blank', rel: 'noopener', text: 'pealim.com' }),
+      '; the other forms follow the same patterns. In speech, “you (pl.)” in the past usually sounds like the rest of the past: katavtem rather than the formal ktavtem.'));
 }
 
 /* ---------- a roots drill session (runs on DR.ses, so Next, the number keys and scoring are shared with phrase drills) ---------- */
 function startRootSession(mode) {
   const seen = new Set();
-  const pool = rPool().flatMap(v => RSLOTS.map(s => v.forms[s.id])).filter(f => {   // קָם is both "he got up" and "he gets up": ask it once
+  const slots = RSLOTS.filter(s => RT.forms === 'all' || CORE_SLOTS.includes(s.id));
+  const pool = rPool().flatMap(v => slots.map(s => v.forms[s.id])).filter(f => {   // קָם is both "he got up" and "he gets up": ask it once
     const k = f.verb.id + '|' + f.he; if (seen.has(k)) return false; seen.add(k); return true;
   });
   const qs = shuffle(weightedPickN(pool, Math.min(10, pool.length), f => itemWeight(f.id, DR.items)));
@@ -3190,7 +3567,9 @@ function rootOpts(q) {
     // the best wrong roots share letters with the word on screen, so the learner has to really find the three
     const letters = new Set(heClusters(f.he).map(c => c.b));
     const score = c => c.root.reduce((s, r) => s + (letters.has(baseOf(r[0])) ? 2 : 0), 0) + (c.g === v.g ? 1 : 0) + Math.random();
-    const others = ROOTS.filter(c => c !== v).map(c => ({ c, s: score(c) })).sort((a, b) => b.s - a.s).slice(0, 3).map(x => x.c);
+    const seen = new Set([rootLabel(v)]);
+    const others = ROOTS.map(c => ({ c, s: score(c) })).sort((a, b) => b.s - a.s).map(x => x.c)
+      .filter(c => !seen.has(rootLabel(c)) && seen.add(rootLabel(c))).slice(0, 3);
     q.opts = shuffle([v, ...others]); q.ans = v;
     return;
   }
@@ -3231,7 +3610,7 @@ function rootsFeedback(q) {
       formWord(f, f.he, 'he'),
       h('span', { class: 'fb-tr', text: f.tr }),
       h('span', { class: 'en' }, f.en, ' ', h('span', { class: 'tag', text: f.tag })),
-      !q.ok && ses.mode === 'find-root' && prefixTrap(f, q.picked) && h('p', { class: 'r-why r-trap' }, prefixTrap(f, q.picked)),
+      !q.ok && ses.mode === 'find-root' && rootTrap(f, q.picked) && h('p', { class: 'r-why r-trap' }, rootTrap(f, q.picked)),
       h('p', { class: 'r-why' }, 'Root ', h('span', { class: 'r-root-inl', lang: 'he', dir: 'rtl', text: rootLabel(v) }), ' (to ' + v.en[0] + ') · ', mixed(g.en), '.', !q.ok && [' ', mixed(g.tip)]),
       !q.ok && noteFits(f) && h('p', { class: 'r-why' }, mixed(v.note))),
     h('div', { class: 'next-bar' }, h('button', { class: 'btn primary big', id: 'd-next', onclick: nextQ, text: ses.i + 1 >= ses.qs.length ? 'See results' : 'Next' })),
@@ -3350,9 +3729,9 @@ $('#file-one').addEventListener('change', async e => {
   await addFiles(files, id); route();
 });
 $('#attach').addEventListener('click', () => { if (cur.lesson) { attachTarget = cur.lesson.id; $('#file-one').click(); } });
-$('#export').addEventListener('click', exportCards);
+$('#export').addEventListener('click', exportBackup);
 $('#import').addEventListener('click', () => $('#import-file').click());
-$('#import-file').addEventListener('change', async e => { const f = e.target.files[0]; e.target.value = ''; if (f) await importCards(f); });
+$('#import-file').addEventListener('change', async e => { const f = e.target.files[0]; e.target.value = ''; if (f) await importBackup(f); });
 
 /* drag & drop anywhere */
 const veil = $('#veil');
@@ -3365,7 +3744,7 @@ window.addEventListener('drop', async e => {
   if (!hasFiles(e)) return;
   e.preventDefault(); dragDepth = 0; veil.classList.remove('on');
   const files = Array.from(e.dataTransfer.files), json = files.filter(f => /\.json$/i.test(f.name)), rest = files.filter(f => !/\.json$/i.test(f.name));
-  for (const j of json) await importCards(j);
+  for (const j of json) await importBackup(j);
   if (rest.length) await addFiles(rest);
   if (S.view === 'library') renderLibrary(); else go('#/listen');
 });
@@ -3465,6 +3844,12 @@ if (window.speechSynthesis) {
   try { speechSynthesis.addEventListener('voiceschanged', refreshVoices); } catch (e) { speechSynthesis.onvoiceschanged = refreshVoices; }
 }
 
+// installable + offline when served from a website (a plain file:// copy works as before)
+if (/^https?:$/.test(location.protocol)) {
+  const link = document.createElement('link'); link.rel = 'manifest'; link.href = 'manifest.webmanifest'; document.head.append(link);
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+  if (matchMedia('(display-mode: standalone)').matches && navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+}
 paintTheme();
 applyHs();
 renderSpeeds();
