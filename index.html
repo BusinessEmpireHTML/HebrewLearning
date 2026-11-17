@@ -27,7 +27,7 @@
 <style>
 :root{
   --maxw:760px;
-  --f-ui:'Instrument Sans',ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;
+  --f-ui:'Instrument Sans','Frank Ruhl Libre',ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;
   --f-he:'Frank Ruhl Libre','Noto Serif Hebrew','SBL Hebrew','Ezra SIL','Times New Roman',serif;
   --f-display:'Frank Ruhl Libre',Georgia,'Times New Roman',serif;
   --paper:#F2ECDD;--surface:#FBF7EC;--sunk:#E6DCC5;--ink:#1E1B16;--ink-2:#5A5346;--ink-3:#7A7362;--rule:#D3C8AD;
@@ -394,7 +394,9 @@ dialog::backdrop{background:rgba(14,13,11,.62)}
 .opt .t .r-opt-root{display:block;font:700 calc(26px*var(--hs))/1.4 var(--f-he);text-align:right;letter-spacing:.08em}
 .opt .t .r-opt-gloss{display:block;font-weight:400;color:var(--ink-2);text-align:right}
 .r-why{margin-top:6px;font-size:14.5px;color:var(--ink-2)}
+.r-trap{color:var(--ink);font-weight:600}
 .r-root-inl{font:700 18px/1 var(--f-he);color:var(--accent);letter-spacing:.06em}
+.he-inl{font-family:var(--f-he);font-size:1.25em;line-height:1;font-weight:600}
 
 /* ---------- toast + drop veil ---------- */
 .toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translate(-50%,20px);z-index:60;max-width:calc(100vw - 32px);padding:11px 16px;border-radius:12px;background:var(--ink);color:var(--paper);font-weight:600;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;text-align:center}
@@ -936,7 +938,7 @@ const CURRICULUM = [
   { unit: 5, id: "u5l2", title: "Family Words", icon: "אח", type: "words2", wordListKey: "family" },
   { unit: 5, id: "u5l3", title: "Body & Colors", icon: "יד", type: "words2", wordListKey: "body_colors" },
   { unit: 5, id: "u5l4", title: "Nature & Home", icon: "עץ", type: "words2", wordListKey: "nature" },
-  { unit: 5, id: "u5l5", title: "Reading Phrases", icon: "״", type: "phrases" },
+  { unit: 5, id: "u5l5", title: "Reading Phrases", icon: "שלום", type: "phrases" },
   { unit: 5, id: "u5l6", title: "The Extra Dagesh", icon: "דּ", type: "special", special: "dageshChazak" },
   { unit: 5, id: "u5l7", title: "Hebrew Without Niqqud", icon: "אבג", type: "unpointed" },
   { unit: 5, id: "u5l8", title: "Master Checkpoint", icon: "★", type: "checkpoint", wordListKey: "grand" },
@@ -2591,14 +2593,15 @@ function renderRecord() {
     .map(([k, v]) => ({ it: k.startsWith('letter:') ? LETTERS[k.slice(7)] : VOWELS[k.slice(6)], isVowel: k.startsWith('vowel:'), acc: v.correct / v.seen, seen: v.seen }))
     .filter(w => w.it).sort((a, b) => a.acc - b.acc).slice(0, 6);
   const cell = (v, label) => h('div', { class: 'cell' }, h('b', { text: String(v) }), h('small', { text: label }));
-  const drills = topicStat('all');
+  const drills = topicStat('all'), roots = rStat();
   const cardsCell = cell('…', 'Cards pinned to audio');
   DB.all('cards').then(cs => { cardsCell.firstChild.textContent = String(cs.length); }).catch(() => { cardsCell.firstChild.textContent = '—'; });
   mount(rRoot,
     h('a', { class: 'back', href: '#/read' }, icon('back'), 'Lessons'),
     h('div', { class: 'lesson-head' }, h('h1', { text: 'The record' }), h('p', { text: 'A day is kept by finishing any lesson, sprint, drill round or card review.' })),
     h('div', { class: 'cells' }, cell(`${p.completed.length}/${CURRICULUM.length}`, 'Reading lessons'), cell(p.xp || 0, 'Merits'), cell(liveStreak(), liveStreak() === 1 ? 'Day kept' : 'Days kept'), cell(p.bestStreak || 0, 'Best streak'),
-      cell(p.fluencyBest || '—', 'Fluency best'), cell(drills.n ? Math.round(drills.c / drills.n * 100) + '%' : '—', `Phrase drills · ${drills.n} answered`), cardsCell),
+      cell(p.fluencyBest || '—', 'Fluency best'), cell(drills.n ? Math.round(drills.c / drills.n * 100) + '%' : '—', `Phrase drills · ${drills.n} answered`),
+      cell(roots.n ? Math.round(roots.c / roots.n * 100) + '%' : '—', `Verb roots · ${roots.n} answered`), cardsCell),
     h('div', { class: 'sec-h' }, h('h2', { text: 'Reading accuracy' }), h('small', { text: seen ? `across ${seen} graded answers` : '' })),
     seen ? h('div', { class: 'q-top', style: 'padding-top:0' }, h('div', { class: 'meter' }, h('i', { style: `width:${right / seen * 100}%` })), h('span', { class: 'rv-count', text: Math.round(right / seen * 100) + '%' }))
       : h('p', { class: 'muted', text: 'No graded answers yet.' }),
@@ -2670,7 +2673,7 @@ function topicTile(t) {
 }
 function renderDrillHome() {
   dRoot.classList.toggle('hide-dtr', !DR.tr);
-  const answered = topicStat('all').n;
+  const answered = topicStat('all').n + rStat().n;
   mount(dRoot, 
     h('div', { class: 'hero', 'data-glyph': 'ג' },
       h('p', { class: 'eyebrow', text: 'Part three · Phrase drills' }),
@@ -3058,11 +3061,24 @@ const RMODES = [
   { id: 'which-form', title: 'Who and when?', sub: 'See a verb form, pick its person and tense' },
   { id: 'make-form', title: 'Build the form', sub: 'See a root and a meaning, pick the right form' },
 ];
-const RT = { group: LS.get('rGroup', 'all') };
+const RT = { group: LS.get('rGroup', 'all'), open: new Set() };
 if (RT.group !== 'all' && !ROOT_GROUPS.some(g => g.id === RT.group)) RT.group = 'all';
 const rGroupOf = id => ROOT_GROUPS.find(g => g.id === id);
 const rPool = () => RT.group === 'all' ? ROOTS : ROOTS.filter(v => v.g === RT.group);
 const rootLabel = v => v.root.join('-');
+/** English text with any Hebrew in it set in the Hebrew face (ח, ע״ו, קָם …) */
+const mixed = text => String(text).split(/([\u0590-\u05FF][\u0590-\u05FF״׳]*)/).map((part, i) => i % 2 ? h('span', { class: 'he-inl', lang: 'he', text: part }) : part);
+// which forms each verb's note is about, so drill feedback only shows a note where it applies
+const NOTE_SLOTS = { rkd: ['p1'], lmd: ['p1'], avd: ['p1'], yrd: ['p1'], akl: ['pm', 'f1'], amr: ['inf', 'f1', 'f3'], ahv: ['f1', 'f3'],
+  nsa: ['inf', 'pf', 'f1', 'f3'], ntn: ['p1', 'inf'], yshv: ['p3', 'f3'], hlch: ['inf', 'f1', 'f3'], kum: ['p3', 'pm'], sim: ['p3', 'pm'] };
+const noteFits = f => !!f.verb.note && (!NOTE_SLOTS[f.verb.id] || NOTE_SLOTS[f.verb.id].includes(f.slot.id));
+// the letter a form starts with that is grammar, not root: ל of the infinitive, א of "I will", י of "he will"
+const PREFIX = { inf: ['ל', '“to …”'], f1: ['א', '“I will”'], f3: ['י', '“he will”'] };
+function prefixTrap(f, picked) {
+  const pre = PREFIX[f.slot.id], first = heClusters(f.he)[0];
+  if (!pre || !picked || first.b !== pre[0] || baseOf(f.verb.root[0][0]) === pre[0] || baseOf(picked.root[0][0]) !== pre[0]) return null;
+  return ['The ', h('span', { class: 'he-inl', lang: 'he', text: first.t }), ` at the start is the prefix for ${pre[1]}, not a root letter.`];
+}
 function rStat(mode) {
   const all = DR.scores.roots || {}, list = mode ? [mode] : RMODES.map(m => m.id);
   return list.reduce((a, id) => { const s = all[id]; if (s) { a.c += s.c || 0; a.n += s.n || 0; } return a; }, { c: 0, n: 0 });
@@ -3116,7 +3132,7 @@ function renderRoots(mode) {
   startRootSession(mode);
 }
 function verbCard(v) {
-  return h('details', { class: 'r-verb' },
+  return h('details', { class: 'r-verb', open: RT.open.has(v.id), ontoggle: e => RT.open[e.currentTarget.open ? 'add' : 'delete'](v.id) },
     h('summary', null,
       h('span', { class: 'r-root', lang: 'he', dir: 'rtl', text: rootLabel(v) }),
       h('span', { class: 'r-gloss', text: 'to ' + v.en[0] }),
@@ -3128,20 +3144,20 @@ function verbCard(v) {
         h('span', { class: 'r-heb' }, formWord(f, heR(f)), h('span', { class: 'tr', text: f.tr })),
         speakBtn(f));
     })),
-    v.note && h('p', { class: 'r-note', text: v.note }),
+    v.note && h('p', { class: 'r-note' }, mixed(v.note)),
     h('div', { class: 'r-fam' }, h('small', { text: 'Same root' }),
       v.fam.map(w => h('span', { class: 'r-famw' }, rootWord(DR.niqqud ? w[0] : w[1], v.root), h('span', { class: 'tr', text: w[2] }), h('span', { text: w[3] })))));
 }
 function renderRootsHome() {
   dRoot.classList.toggle('hide-dtr', !DR.tr);
-  const groupChip = (id, label) => h('button', { class: 'chip', 'aria-pressed': String(RT.group === id), text: label,
-    onclick: () => { RT.group = id; LS.set('rGroup', id); renderRootsHome(); } });
+  const groupChip = (id, label) => h('button', { class: 'chip', 'aria-pressed': String(RT.group === id),
+    onclick: () => { RT.group = id; LS.set('rGroup', id); renderRootsHome(); } }, mixed(label));
   const pool = rPool(), groups = ROOT_GROUPS.filter(g => RT.group === 'all' || g.id === RT.group);
   mount(dRoot,
     h('a', { class: 'back', href: '#/drills' }, icon('back'), 'Topics'),
     h('div', { class: 'lesson-head' }, h('h1', null, 'Verb roots ', h('span', { class: 'he', lang: 'he', text: 'שָׁרָשִׁים', style: 'color:var(--accent);font-weight:500;margin-inline-start:.2em' }))),
     h('p', { class: 'r-lede', text: 'Each verb is three root letters poured into a mold. All of these are Pa’al, the basic mold. Regular roots fill it exactly. The others bend it in a few predictable ways, sorted into groups below.' }),
-    h('div', { class: 'sec-h' }, h('h2', { text: 'Drill' }), h('small', { text: RT.group === 'all' ? `all ${pool.length} verbs` : `${pool.length} verbs · ${rGroupOf(RT.group).en}` })),
+    h('div', { class: 'sec-h' }, h('h2', { text: 'Drill' }), h('small', null, mixed(RT.group === 'all' ? `all ${pool.length} verbs` : `${pool.length} verbs · ${rGroupOf(RT.group).en}`))),
     h('div', { class: 'd-opts r-groups', role: 'group', 'aria-label': 'Which verbs to drill' }, groupChip('all', 'All verbs'), ROOT_GROUPS.map(g => groupChip(g.id, g.en))),
     h('div', { class: 'modes' }, RMODES.map(m => {
       const s = rStat(m.id);
@@ -3152,8 +3168,8 @@ function renderRootsHome() {
     h('div', { class: 'sec-h' }, h('h2', { text: 'The verbs' }), h('small', { text: 'tap one to see every form · root letters in colour' })),
     drillOptions(renderRootsHome),
     groups.map(g => h('section', { class: 'r-group' },
-      h('div', { class: 'r-gh' }, h('strong', { text: g.en }), h('span', { class: 'he', lang: 'he', dir: 'rtl', text: g.he })),
-      h('p', { class: 'r-tip', text: g.tip }),
+      h('div', { class: 'r-gh' }, h('strong', null, mixed(g.en)), h('span', { class: 'he', lang: 'he', dir: 'rtl', text: g.he })),
+      h('p', { class: 'r-tip' }, mixed(g.tip)),
       h('div', { class: 'r-verbs' }, ROOTS.filter(v => v.g === g.id).map(verbCard)))),
     h('p', { class: 'r-src' }, 'Forms checked against ', h('a', { href: 'https://www.pealim.com', target: '_blank', rel: 'noopener', text: 'pealim.com' }), '.'));
 }
@@ -3215,8 +3231,9 @@ function rootsFeedback(q) {
       formWord(f, f.he, 'he'),
       h('span', { class: 'fb-tr', text: f.tr }),
       h('span', { class: 'en' }, f.en, ' ', h('span', { class: 'tag', text: f.tag })),
-      h('p', { class: 'r-why' }, 'Root ', h('span', { class: 'r-root-inl', lang: 'he', dir: 'rtl', text: rootLabel(v) }), ` (to ${v.en[0]}) · ${g.en}.`, !q.ok && ' ' + g.tip),
-      !q.ok && v.note && h('p', { class: 'r-why', text: v.note })),
+      !q.ok && ses.mode === 'find-root' && prefixTrap(f, q.picked) && h('p', { class: 'r-why r-trap' }, prefixTrap(f, q.picked)),
+      h('p', { class: 'r-why' }, 'Root ', h('span', { class: 'r-root-inl', lang: 'he', dir: 'rtl', text: rootLabel(v) }), ' (to ' + v.en[0] + ') · ', mixed(g.en), '.', !q.ok && [' ', mixed(g.tip)]),
+      !q.ok && noteFits(f) && h('p', { class: 'r-why' }, mixed(v.note))),
     h('div', { class: 'next-bar' }, h('button', { class: 'btn primary big', id: 'd-next', onclick: nextQ, text: ses.i + 1 >= ses.qs.length ? 'See results' : 'Next' })),
   ];
 }
