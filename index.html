@@ -499,47 +499,237 @@ a.lz:active .seal{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--sunk)}
 .weak .he{font:500 32px/1.5 var(--f-he);min-width:44px;text-align:center}
 .weak span:last-child{display:grid}
 .weak small{color:var(--ink-2);font-size:13px}
+/* =====================================================================
+   LAYOUT v2 — calmer pages: bottom tab bar, soft cards, more air
+   ===================================================================== */
+:root{--radius:20px;--nav-h:66px;--shadow:0 1px 1px rgba(30,27,22,.04),0 10px 26px -18px rgba(30,27,22,.45)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--shadow:0 1px 1px rgba(0,0,0,.35),0 14px 30px -18px rgba(0,0,0,.9)}}
+:root[data-theme=dark]{--shadow:0 1px 1px rgba(0,0,0,.35),0 14px 30px -18px rgba(0,0,0,.9)}
+
+/* header: just the name and Settings */
+.top{min-height:60px;padding:10px 0 0}
+.brand span{display:inline;font-size:11px}
+#tab-settings{color:var(--ink-2);border-radius:14px}
+#tab-settings[aria-current=page]{color:var(--accent);background:var(--accent-soft)}
+
+/* bottom tab bar */
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:30;display:none;padding-bottom:env(safe-area-inset-bottom);
+  background:color-mix(in srgb,var(--surface) 90%,transparent);-webkit-backdrop-filter:saturate(1.4) blur(16px);backdrop-filter:saturate(1.4) blur(16px);border-top:1px solid var(--rule)}
+body.has-nav .tabbar{display:block}
+.tabbar-in{max-width:var(--maxw);height:var(--nav-h);margin:0 auto;padding:0 6px;display:grid;grid-template-columns:repeat(4,1fr)}
+.tabbar a{display:grid;justify-items:center;align-content:center;gap:4px;text-decoration:none;color:var(--ink-3);font:600 11.5px/1 var(--f-ui);letter-spacing:.02em}
+.tabbar a .ic{width:56px;height:30px;border-radius:999px;transition:background .2s,color .2s}
+.tabbar a .ic svg{width:23px;height:23px}
+.tabbar a[aria-current=page]{color:var(--ink)}
+.tabbar a[aria-current=page] .ic{background:var(--accent-soft);color:var(--accent)}
+.tabbar a:active .ic{transform:scale(.94)}
+body.has-nav .view{padding-bottom:calc(var(--nav-h) + 44px + env(safe-area-inset-bottom))}
+body.has-nav .toast{bottom:calc(var(--nav-h) + 18px + env(safe-area-inset-bottom))}
+
+/* page heads: short, one line of lede at most */
+.hero{padding:14px 0 4px}
+.hero::after{font-size:150px;top:-26px;right:-4px;opacity:.55}
+.hero h1{font-size:clamp(30px,8.2vw,40px)}
+.hero h1 .he{margin-inline-start:.14em}
+.hero .lede{font-size:15px;margin-top:6px}
+.sec-h{margin:34px 0 12px}
+.sec-h h2{font-size:20px}
+
+/* shared soft card */
+.card{background:var(--surface);border:1px solid var(--rule);border-radius:var(--radius);box-shadow:var(--shadow)}
+.muted-card{padding:16px;color:var(--ink-2);font-size:14.5px}
+
+/* read: up next */
+.upnext{position:relative;overflow:hidden;display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 16px;align-items:center;margin-top:14px;padding:18px 18px 16px;
+  border-radius:24px;background:var(--accent);color:var(--accent-ink);text-decoration:none;box-shadow:0 22px 40px -26px var(--accent),var(--shadow)}
+.upnext::after{content:"";position:absolute;right:-46px;top:-56px;width:180px;height:180px;border-radius:50%;background:color-mix(in srgb,currentColor 8%,transparent);pointer-events:none}
+.upnext .seal{grid-row:1/4;width:64px;height:64px;margin:0;color:inherit;box-shadow:none;background:color-mix(in srgb,currentColor 14%,transparent);border:1.5px solid color-mix(in srgb,currentColor 35%,transparent)}
+.upnext .seal .he{font-size:23px}
+.upnext small{font:600 11px/1.3 var(--f-ui);letter-spacing:.12em;text-transform:uppercase;opacity:.8}
+.upnext strong{font:700 24px/1.15 var(--f-display)}
+.upnext-unit{font-size:14px;opacity:.85}
+.upnext .go{grid-column:1/-1;display:flex;align-items:center;gap:10px;margin-top:16px;font-weight:600}
+.upnext .go .ic svg{width:18px;height:18px}
+.upnext .bar{flex:1;height:6px;border-radius:3px;overflow:hidden;background:color-mix(in srgb,currentColor 20%,transparent)}
+.upnext .bar i{display:block;height:100%;border-radius:3px;background:currentColor}
+a.upnext:active{transform:scale(.99)}
+.upnext.done{background:var(--good);color:var(--good-ink)}
+
+/* read: stats strip */
+.stats3{margin:14px 0 0;border:1px solid var(--rule);border-radius:var(--radius);box-shadow:var(--shadow)}
+.stats3 div{display:grid;justify-items:center;gap:2px;padding:14px 6px 13px}
+.stats3 .ic{color:var(--accent);margin-bottom:2px}
+.stats3 .ic svg{width:19px;height:19px}
+.stats3 b{font-size:24px}
+
+/* read: practice tiles */
+.quick,.quick{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:0}
+.quick a{gap:6px;justify-items:start;padding:14px 12px 13px;border:1px solid var(--rule);border-radius:18px;box-shadow:var(--shadow)}
+.quick a > .ic{width:36px;height:36px;border-radius:12px;background:var(--accent-soft);color:var(--accent)}
+.quick a > .ic svg{width:20px;height:20px}
+.quick strong{font-size:15px}
+.quick small{font-size:12px}
+.quick a:active{transform:scale(.98);box-shadow:var(--shadow)}
+
+/* read: course units, one folded card each */
+.unit{margin-top:10px;overflow:hidden;background:var(--surface);border:1px solid var(--rule);border-radius:var(--radius);box-shadow:var(--shadow)}
+.unit > summary{list-style:none;cursor:pointer;padding:14px 16px 14px 14px}
+.unit > summary::-webkit-details-marker{display:none}
+.unit-h{grid-template-columns:auto minmax(0,1fr) auto auto;gap:6px 12px;margin:0;padding:0;border:0}
+.unit-h .num{grid-row:1/3;align-self:center;min-width:36px;font-size:34px}
+.unit-h h2{font-size:18px}
+.unit-h > .ic{color:var(--ink-3);transition:transform .2s}
+.unit-h > .ic svg{width:18px;height:18px}
+.unit[open] .unit-h > .ic{transform:rotate(90deg)}
+.unit-bar{grid-column:2/5;height:5px;border-radius:3px;overflow:hidden;background:var(--sunk)}
+.unit-bar i{display:block;height:100%;border-radius:3px;background:var(--accent)}
+.unit.done .unit-bar i{background:var(--good)}
+.unit.current{border-color:color-mix(in srgb,var(--accent) 45%,var(--rule))}
+.unit-desc{padding:0 18px 4px;color:var(--ink-2);font-size:14px}
+.unit .seals{padding:12px 12px 20px;gap:16px 4px}
+
+/* drills: Phrases | Verb roots */
+.subnav{display:flex;gap:4px;margin:14px 0 2px;padding:4px;border-radius:14px;background:var(--sunk)}
+.subnav a{flex:1;display:grid;place-items:center;min-height:40px;border-radius:11px;font-weight:600;font-size:14px;text-decoration:none;color:var(--ink-2)}
+.subnav a[aria-current=page]{background:var(--surface);color:var(--ink);box-shadow:var(--shadow)}
+
+/* drills: soft tiles and mode rows */
+.topics{margin-top:16px}
+.topic{min-height:128px;gap:6px;border:1px solid var(--rule);border-radius:20px;box-shadow:var(--shadow)}
+.topic .he{color:var(--accent)}
+.topic:active,.mode:active{transform:scale(.985);box-shadow:var(--shadow)}
+.topic.all{border-color:var(--ink);box-shadow:var(--shadow)}
+.topic.all .he{color:inherit}
+.modes{gap:10px}
+.mode{border:1px solid var(--rule);border-radius:18px;box-shadow:var(--shadow)}
+
+/* verb roots: practice-set button and sheet */
+.pset{display:flex;align-items:center;gap:14px;width:100%;margin-top:16px;padding:14px 16px;text-align:left;color:var(--ink);background:var(--surface);border:1px solid var(--rule);border-radius:18px;box-shadow:var(--shadow)}
+.pset > .ic{width:40px;height:40px;border-radius:12px;background:var(--accent-soft);color:var(--accent)}
+.pset > span:nth-child(2){flex:1;min-width:0;display:grid;gap:1px}
+.pset small{font-size:12.5px;color:var(--ink-2)}
+.pset small:first-child{font:600 10.5px/1.3 var(--f-ui);letter-spacing:.12em;text-transform:uppercase;color:var(--ink-3)}
+.pset strong{font-weight:600}
+.pset-go{font-weight:600;font-size:14px;color:var(--accent)}
+.psheet{width:100%;max-width:560px;max-height:88vh;overflow:auto;margin:auto auto 0;padding:16px 16px calc(18px + env(safe-area-inset-bottom));border:0;border-radius:24px 24px 0 0;
+  background:var(--surface);color:var(--ink);box-shadow:0 -10px 40px -10px rgba(0,0,0,.4)}
+.psheet::backdrop{background:rgba(14,13,11,.5)}
+@media (min-width:640px){.psheet{margin:auto;border-radius:24px}}
+.psheet-h{display:flex;align-items:center;justify-content:space-between}
+.psheet-h h2{font:700 22px/1.2 var(--f-display)}
+.psheet-l{margin:14px 0 8px;font:600 11px/1 var(--f-ui);letter-spacing:.12em;text-transform:uppercase;color:var(--ink-2)}
+.psheet .d-opts{margin-bottom:6px}
+.psheet .r-forms{margin-top:0}
+.psheet .btn.wide{margin-top:16px}
+
+/* verb roots: groups fold into cards */
+.r-group{margin-top:10px;padding:0;overflow:hidden;border:1px solid var(--rule);border-radius:var(--radius);background:var(--surface);box-shadow:var(--shadow)}
+.r-group > summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:12px;min-height:62px;padding:12px 16px}
+.r-group > summary::-webkit-details-marker{display:none}
+.r-group > summary .r-gh{flex:1;min-width:0;display:grid;gap:1px}
+.r-group > summary .r-gh strong{font-size:17px}
+.r-group > summary .r-gh small{color:var(--ink-2);font-size:12.5px}
+.r-group > summary > .he{font:500 18px/1.3 var(--f-he);color:var(--accent)}
+.r-group > summary > .ic{color:var(--ink-3);transition:transform .2s}
+.r-group > summary > .ic svg{width:18px;height:18px}
+.r-group[open] > summary > .ic{transform:rotate(90deg)}
+.r-group .r-tip{margin:0 16px 12px}
+.r-group .r-verbs{padding:0 10px 12px}
+.r-verb{background:var(--paper);border:1px solid var(--rule)}
+.r-verb[open]{box-shadow:none;border-color:var(--ink-3)}
+
+/* listen: lesson cards and the add row */
+.lessons{display:grid;gap:10px;border-top:0}
+.lesson{padding:2px 4px 2px 12px;border:1px solid var(--rule);border-radius:18px;background:var(--surface);box-shadow:var(--shadow)}
+.lesson-num{display:grid;place-items:center;width:42px;height:42px;min-width:42px;border-radius:13px;background:var(--accent-soft);color:var(--accent);font-size:19px}
+.add-row{display:flex;align-items:center;gap:14px;width:100%;margin-top:12px;padding:14px 16px;text-align:left;color:var(--ink);background:transparent;border:1.5px dashed var(--ink-3);border-radius:18px}
+.add-row > .ic{width:42px;height:42px;border-radius:13px;background:var(--accent);color:var(--accent-ink)}
+.add-row strong{display:block;font-weight:600}
+.add-row small{display:block;margin-top:1px;color:var(--ink-2);font-size:12.5px}
+.add-row:active{transform:scale(.99)}
+.empty.card{display:grid;justify-items:center;gap:4px;padding:26px 16px;text-align:center}
+.empty.card strong{font-size:16px;color:var(--ink)}
+
+/* progress */
+.streak{display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:center;margin-top:14px;padding:18px;border-radius:24px;background:var(--accent);color:var(--accent-ink);box-shadow:0 22px 40px -26px var(--accent),var(--shadow)}
+.streak-ic{display:grid;place-items:center;width:52px;height:52px;border-radius:16px;background:color-mix(in srgb,currentColor 14%,transparent)}
+.streak-ic svg{width:28px;height:28px}
+.streak > span:nth-child(2){display:grid;gap:3px}
+.streak > span:nth-child(2) b{font:700 34px/1 var(--f-display)}
+.streak small{font:600 11px/1.2 var(--f-ui);letter-spacing:.12em;text-transform:uppercase;opacity:.85}
+.streak-side{display:grid;gap:5px;text-align:right;font-size:13px;opacity:.92}
+.streak-side b{font:700 15px/1 var(--f-ui)}
+.streak-note{margin-top:10px;color:var(--ink-2);font-size:13.5px}
+.cells{margin-top:14px}
+.cell{border:1px solid var(--rule);border-radius:18px;box-shadow:var(--shadow)}
+.acc{padding:2px 16px}
+.acc-row{display:grid;grid-template-columns:1fr auto;gap:8px 12px;align-items:center;padding:14px 0;border-top:1px solid var(--rule);text-decoration:none}
+.acc-row:first-child{border-top:0}
+.acc-l{display:grid;gap:1px}
+.acc-l small{color:var(--ink-2);font-size:12.5px}
+.acc-pct{font:700 20px/1 var(--f-display);color:var(--accent);font-variant-numeric:tabular-nums}
+.acc-row .meter{grid-column:1/-1}
+.weak-list{list-style:none;padding:2px 16px}
+.weak-list .weak:last-child{border-bottom:0}
+.link-card{display:flex;align-items:center;gap:14px;margin-top:28px;padding:14px 16px;text-decoration:none;border:1px solid var(--rule);border-radius:18px;background:var(--surface);box-shadow:var(--shadow)}
+.link-card > .ic:first-child{width:40px;height:40px;border-radius:12px;background:var(--accent-soft);color:var(--accent)}
+.link-card > span:not(.ic){flex:1;display:grid}
+.link-card small{color:var(--ink-2);font-size:12.5px}
+.link-card > .ic:last-child{color:var(--ink-3)}
+
+/* settings */
+.set-card{margin-top:14px;padding:16px 16px 6px}
+.set-card h2{margin-bottom:6px;font:700 18px/1.2 var(--f-display)}
+.set-row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 0;border-top:1px solid var(--rule)}
+.set-card h2 + .set-row{border-top:0}
+.set-row > span:first-child{display:grid;gap:2px;min-width:0}
+.set-row small{color:var(--ink-2);font-size:12.5px}
+.set-note{margin:0 0 12px;color:var(--ink-2);font-size:14px}
+.set-card .backup{margin:0 0 10px}
+.set-card #storage{display:block;margin:4px 0 10px}
+.set-card .offline-note{margin:0 0 12px}
+.theme-seg{flex:none;margin:0}
+.theme-seg button{min-width:56px}
+.set-card .sizes{flex:none}
+.set-foot{margin-top:18px;text-align:center;color:var(--ink-3);font-size:13px}
+.switch{position:relative;flex:none;width:52px;height:32px;padding:0;border:0;border-radius:999px;background:var(--sunk);box-shadow:inset 0 0 0 1px var(--rule);transition:background .2s}
+.switch i{position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:var(--surface);box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .2s}
+.switch[aria-checked=true]{background:var(--accent)}
+.switch[aria-checked=true] i{transform:translateX(20px)}
+@media (max-width:370px){.set-row{flex-wrap:wrap}}
+
+/* softer toggles: tinted chips, iOS-style segments */
+.chip{background:var(--surface);border-color:var(--rule)}
+.chip[aria-pressed=true]{background:var(--accent-soft);border-color:color-mix(in srgb,var(--accent) 35%,transparent);color:var(--accent)}
+.seg,.sizes{padding:4px;border:0;border-radius:14px;background:var(--sunk)}
+.seg button,.sizes button{border-radius:11px}
+.seg button[aria-pressed=true],.sizes button[aria-pressed=true]{background:var(--surface);color:var(--ink);box-shadow:var(--shadow)}
+/* sentence and review lists sit in one soft card */
+.sents{padding:2px 16px;border:1px solid var(--rule);border-top:1px solid var(--rule);border-radius:var(--radius);background:var(--surface);box-shadow:var(--shadow)}
+.sents > li:last-child{border-bottom:0}
+
 </style>
 </head>
 <body>
 <div class="wrap">
   <header class="top">
     <a class="brand" href="#/" aria-label="Ozen — home">
-      <b class="he" lang="he">אֹזֶן</b><span>Ozen · Hebrew companion</span>
+      <b class="he" lang="he">אֹזֶן</b><span>Ozen</span>
     </a>
-    <nav class="tabs" aria-label="Sections">
-      <a id="tab-read" href="#/read"><i lang="he">א</i>Read</a>
-      <a id="tab-listen" href="#/listen"><i lang="he">ב</i>Listen</a>
-      <a id="tab-drills" href="#/drills"><i lang="he">ג</i>Drills</a>
-    </nav>
-    <button class="icon-btn" id="theme" aria-label="Switch light / dark mode"><span id="theme-ic"></span></button>
+    <a class="icon-btn" id="tab-settings" href="#/settings" aria-label="Settings"><span class="ic" data-ic="gear"></span></a>
   </header>
-  <div class="rule"></div>
 
   <main>
     <!-- ============ LISTEN: library ============ -->
     <section class="view" id="v-library">
       <div class="hero" data-glyph="ב">
-        <p class="eyebrow">Part two · Listen along</p>
+        <p class="eyebrow">Listen along</p>
         <h1>Your lessons <span class="he" lang="he">שִׁעוּרִים</span></h1>
-        <p class="lede">Load a lesson, pause on a phrase, and pin a card to that exact moment. Audio and notes stay on this device.</p>
-      </div>
-      <div class="drop" id="drop">
-        <button class="btn primary" id="pick"><span class="ic" data-ic="upload"></span>Add lesson audio</button>
-        <small>MP3, M4A or WAV — or drop files anywhere on this page</small>
-        <input type="file" id="file" accept="audio/*,.mp3,.m4a,.m4b,.aac,.wav,.ogg,.oga,.opus,.flac" multiple hidden>
-        <input type="file" id="file-one" accept="audio/*,.mp3,.m4a,.m4b,.aac,.wav,.ogg,.oga,.opus,.flac" hidden>
+        <p class="lede">Pause on a phrase and pin a card to that exact moment.</p>
       </div>
       <div class="sec-h"><h2>Library</h2><small id="lib-count"></small></div>
       <ul class="lessons" id="lessons"></ul>
-      <div class="sec-h"><h2>Backup</h2><small>cards, progress, scores and settings · not audio</small></div>
-      <div class="backup">
-        <button class="btn" id="export"><span class="ic" data-ic="download"></span>Export backup</button>
-        <button class="btn ghost" id="import"><span class="ic" data-ic="upload"></span>Import…</button>
-        <input type="file" id="import-file" accept=".json,application/json" hidden>
-      </div>
-      <p class="muted" id="storage"></p>
-      <div id="offline"></div>
+      <button class="add-row" id="pick"><span class="ic" data-ic="plus"></span><span><strong>Add lesson audio</strong><small>MP3, M4A or WAV · or drop files anywhere</small></span></button>
     </section>
 
     <!-- ============ LISTEN: one lesson ============ -->
@@ -585,7 +775,26 @@ a.lz:active .seal{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--sunk)}
 
     <!-- ============ READ: the reading course ============ -->
     <section class="view" id="v-read"><div id="read-root"></div></section>
+
+    <!-- ============ PROGRESS + SETTINGS ============ -->
+    <section class="view" id="v-progress"><div id="progress-root"></div></section>
+    <section class="view" id="v-settings"><div id="settings-root"></div></section>
   </main>
+</div>
+
+<!-- bottom tab bar (hidden inside lessons, reviews and drill rounds) -->
+<nav class="tabbar" aria-label="Sections">
+  <div class="tabbar-in">
+    <a id="tab-read" href="#/read"><span class="ic" data-ic="book"></span><span>Read</span></a>
+    <a id="tab-listen" href="#/listen"><span class="ic" data-ic="headphones"></span><span>Listen</span></a>
+    <a id="tab-drills" href="#/drills"><span class="ic" data-ic="cards"></span><span>Drills</span></a>
+    <a id="tab-progress" href="#/progress"><span class="ic" data-ic="chart"></span><span>Progress</span></a>
+  </div>
+</nav>
+<div hidden>
+  <input type="file" id="file" accept="audio/*,.mp3,.m4a,.m4b,.aac,.wav,.ogg,.oga,.opus,.flac" multiple hidden>
+  <input type="file" id="file-one" accept="audio/*,.mp3,.m4a,.m4b,.aac,.wav,.ogg,.oga,.opus,.flac" hidden>
+  <input type="file" id="import-file" accept=".json,application/json" hidden>
 </div>
 
 <!-- sticky player deck -->
@@ -1203,6 +1412,12 @@ const ICONS = {
   target: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1" fill="currentColor"/>',
   grid: '<rect x="4" y="4" width="6.5" height="6.5" rx="1.2"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.2"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.2"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.2"/>',
   chart: '<path d="M5 20V11M12 20V5M19 20v-6M3.5 20h17"/>',
+  book: '<path d="M12 6.5C10 5 7 4.5 3.5 5v13c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5z"/><path d="M12 6.5v13"/>',
+  headphones: '<path d="M4 15v-3a8 8 0 0116 0v3"/><rect x="3" y="14" width="4.5" height="6.5" rx="1.6"/><rect x="16.5" y="14" width="4.5" height="6.5" rx="1.6"/>',
+  gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/>',
+  chev: '<path d="M9.5 6l6 6-6 6"/>',
+  sliders: '<path d="M4 7h9M18 7h2M4 17h3M11 17h9"/><circle cx="15.5" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/>',
+  flame: '<path d="M12 21c-4 0-6.5-2.7-6.5-6.2 0-3.6 3-5.8 3.6-9.3 2.6 1.6 3.4 3.9 3.4 5.6 1.2-.6 1.9-1.9 2-3.3 2.2 1.8 4 4.4 4 7 0 3.5-2.5 6.2-6.5 6.2z"/>',
   star: '<path d="M12 3.6l2.5 5.3 5.8.8-4.2 4 1 5.7-5.1-2.8-5.1 2.8 1-5.7-4.2-4 5.8-.8z" fill="currentColor"/>',
   back3: '<path d="M12 5a7.5 7.5 0 11-7.2 5.4"/><path d="M12.5 2L9 5l3.5 3"/><text x="12" y="15.8" text-anchor="middle" font-size="8" font-weight="700" fill="currentColor" stroke="none" font-family="sans-serif">3</text>',
   fwd3: '<path d="M12 5a7.5 7.5 0 107.2 5.4"/><path d="M11.5 2L15 5l-3.5 3"/><text x="12" y="15.8" text-anchor="middle" font-size="8" font-weight="700" fill="currentColor" stroke="none" font-family="sans-serif">3</text>',
@@ -1488,28 +1703,19 @@ async function renderLibrary() {
   const ul = $('#lessons');
   ul.replaceChildren();
   if (!lessons.length) {
-    ul.append(h('li', { class: 'empty' }, h('span', { class: 'he', lang: 'he', text: 'שָׁלוֹם' }), 'No lessons yet. Add a lesson’s audio file to start.'));
+    ul.append(h('li', { class: 'empty card' }, h('span', { class: 'he', lang: 'he', text: 'שָׁלוֹם' }),
+      h('strong', { text: 'No lessons yet' }), h('span', { text: 'Add a lesson’s audio file below. It stays on this device.' })));
   }
   lessons.forEach((l, i) => {
     const n = count[l.id] || 0, d = due[l.id] || 0;
     ul.append(h('li', { class: 'lesson' },
       h('a', { class: 'lesson-main', href: '#/listen/' + l.id },
-        h('span', { class: 'lesson-num', text: String(i + 1).padStart(2, '0') }),
+        h('span', { class: 'lesson-num', text: String(i + 1) }),
         h('span', { class: 'lesson-text' },
           h('strong', { text: l.name }),
           h('small', null, plural(n, 'card'), l.duration ? ' · ' + fmt(l.duration) : '', d ? [' · ', h('b', { text: d + ' to review' })] : '', !l.hasAudio ? [' · ', h('em', { text: 'no audio yet' })] : ''))),
       h('button', { class: 'icon-btn', 'aria-label': `Options for ${l.name}`, onclick: () => lessonMenu(l) }, icon('more'))));
   });
-  mount($('#offline'), offlineNote());
-  const st = $('#storage');
-  st.textContent = '';
-  if (navigator.storage && navigator.storage.estimate) {
-    navigator.storage.estimate().then(e => {
-      if (!e || !e.usage) return;
-      const mb = e.usage / 1048576;
-      st.textContent = `Using about ${mb < 10 ? mb.toFixed(1) : Math.round(mb)} MB of this browser’s storage.`;
-    }).catch(() => {});
-  }
 }
 
 let attachTarget = null;
@@ -2094,7 +2300,7 @@ async function importBackup(file) {
   if (isObj(data.settings)) applySettings(data.settings);
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
   toast(got.length ? 'Restored ' + got.join(' · ') : 'Nothing new in that backup', 4200);
-  if (S.view === 'library' || S.view === 'read' || S.view === 'drills') route();
+  if (['library', 'read', 'drills', 'progress', 'settings'].includes(S.view)) route();
 }
 async function importCardsFrom(list) {
   const lessons = await DB.all('lessons'), existing = await DB.all('cards');
@@ -2415,7 +2621,7 @@ function renderRead(a) {
   window.scrollTo(0, 0);
   if (!a) return renderReadHome();
   if (a === 'alphabet') return renderAlphabet();
-  if (a === 'record') return renderRecord();
+  if (a === 'record') { location.replace('#/progress'); return; }
   if (a === 'fluency') { RD.flu = { phase: 'intro' }; return renderFluency(); }
   if (a === 'practice') return rdStart('practice');
   if (!CURRICULUM.some(l => l.id === a)) { location.replace('#/read'); return; }
@@ -2426,47 +2632,52 @@ function renderRead(a) {
 function renderReadHome() {
   const p = RD.p, done = p.completed.length, total = CURRICULUM.length;
   const next = CURRICULUM.find(l => !p.completed.includes(l.id));
-  const stat = (v, label) => h('div', null, h('b', { text: String(v) }), h('small', { text: label }));
-  const quick = (href, ic, title, sub) => h('a', { href }, h('strong', null, icon(ic), title), h('small', { text: sub }));
+  const stat = (ic, v, label) => h('div', null, icon(ic), h('b', { text: String(v) }), h('small', { text: label }));
+  const quick = (href, ic, title, sub) => h('a', { href }, icon(ic), h('strong', { text: title }), h('small', { text: sub }));
   const LABEL = { current: 'now reading', completed: 'completed', locked: 'sealed' };
   const seal = l => {
     const st = lessonStatus(l.id);
     const kids = [h('span', { class: 'seal' }, st === 'completed' ? icon('check') : sealMark(l.icon)), h('strong', { text: l.title }), h('small', { text: LABEL[st] })];
     return st === 'locked' ? h('div', { class: 'lz locked', 'aria-label': l.title + ' (sealed)' }, kids) : h('a', { class: 'lz ' + st, href: '#/read/' + l.id }, kids);
   };
+  const units = [...new Set(CURRICULUM.map(l => l.unit))];
+  const nextUnit = next ? next.unit : null;
+  if (!RD.openUnits) RD.openUnits = new Set(nextUnit ? [nextUnit] : []);
+  const upNext = next ? (() => {
+    const unit = CURRICULUM.find(l => l.unit === next.unit && l.unitTitle);
+    return h('a', { class: 'upnext', id: 'r-continue', href: '#/read/' + next.id },
+      h('span', { class: 'seal' }, sealMark(next.icon)),
+      h('small', { text: `${done ? 'Up next' : 'Start here'} · Unit ${next.unit}` }),
+      h('strong', { text: next.title }),
+      h('span', { class: 'upnext-unit', text: unit.unitTitle }),
+      h('span', { class: 'go' }, h('span', { class: 'bar' }, h('i', { style: `width:${done / total * 100}%` })), h('span', { text: done ? 'Continue' : 'Start' }), icon('chev')));
+  })() : h('div', { class: 'upnext done' }, h('span', { class: 'seal' }, icon('check')), h('small', { text: 'Course complete' }),
+    h('strong', { text: 'Every seal is broken' }), h('span', { class: 'upnext-unit', text: 'Keep your eye in with a sprint or weak-spot practice.' }));
   mount(rRoot,
     h('div', { class: 'hero', 'data-glyph': 'א' },
-      h('p', { class: 'eyebrow', text: 'Part one · Reading course' }),
-      h('h1', null, 'Learn to read ', h('span', { class: 'he', lang: 'he', text: 'נְקֻדּוֹת' })),
-      h('p', { class: 'lede', text: `${total} short lessons, from the first letter to reading without niqqud. Finishing one breaks the seal on the next.` })),
-    h('div', { class: 'stats3' }, stat(liveStreak(), liveStreak() === 1 ? 'Day kept' : 'Days kept'), stat(p.xp || 0, 'Merits'), stat(`${done}/${total}`, 'Lessons')),
-    next
-      ? h('a', { class: 'btn primary big wide', id: 'r-continue', href: '#/read/' + next.id }, done ? 'Continue' : 'Start', ' · ', next.title)
-      : h('p', { class: 'note-box', text: 'Every seal is broken. Keep your eye in with a sprint or some weak-spot practice.' }),
+      h('p', { class: 'eyebrow', text: 'Reading course' }),
+      h('h1', null, 'Learn to read ', h('span', { class: 'he', lang: 'he', text: 'נְקֻדּוֹת' }))),
+    upNext,
+    h('div', { class: 'stats3' }, stat('flame', liveStreak(), liveStreak() === 1 ? 'Day kept' : 'Days kept'), stat('star', p.xp || 0, 'Merits'), stat('book', `${done}/${total}`, 'Lessons')),
+    h('div', { class: 'sec-h' }, h('h2', { text: 'Practice' })),
     h('div', { class: 'quick' },
-      quick('#/read/fluency', 'bolt', 'Fluency sprint', '60 seconds, as many as you can'),
-      quick('#/read/practice', 'target', 'Weak spots', 'More of what you miss'),
-      quick('#/read/alphabet', 'grid', 'Alphabet', 'Every letter and vowel point'),
-      quick('#/read/record', 'chart', 'The record', 'Accuracy and letters to review')),
-    [...new Set(CURRICULUM.map(l => l.unit))].map(u => {
-      const ls = CURRICULUM.filter(l => l.unit === u), first = ls[0];
-      return [
-        h('div', { class: 'unit-h' },
+      quick('#/read/fluency', 'bolt', 'Sprint', '60 seconds'),
+      quick('#/read/practice', 'target', 'Weak spots', 'What you miss'),
+      quick('#/read/alphabet', 'grid', 'Alphabet', 'Every letter')),
+    h('div', { class: 'sec-h' }, h('h2', { text: 'Course' }), h('small', { text: `${total} lessons · 5 units` })),
+    units.map(u => {
+      const ls = CURRICULUM.filter(l => l.unit === u), first = ls[0], n = ls.filter(l => p.completed.includes(l.id)).length;
+      return h('details', { class: 'unit' + (u === nextUnit ? ' current' : '') + (n === ls.length ? ' done' : ''), open: RD.openUnits.has(u),
+        ontoggle: e => RD.openUnits[e.currentTarget.open ? 'add' : 'delete'](u) },
+        h('summary', null, h('div', { class: 'unit-h' },
           h('span', { class: 'num he', lang: 'he', text: 'אבגדה'[u - 1] }),
           h('h2', { text: first.unitTitle }),
-          h('span', { class: 'cnt', text: `${ls.filter(l => p.completed.includes(l.id)).length} / ${ls.length}` }),
-          h('p', { text: first.unitDesc })),
-        h('div', { class: 'seals' }, ls.map(seal)),
-      ];
-    }),
-    h('div', { class: 'sec-h' }, h('h2', { text: 'Settings' }), h('small', { text: 'Hebrew text size applies everywhere' })),
-    h('div', { class: 'd-opts' }, hebrewSizeControl(renderReadHome),
-      h('button', { class: 'btn sm ghost', disabled: !done && !p.xp, text: 'Reset reading progress', onclick: async () => {
-        if (await ask({ title: 'Reset reading progress?', text: 'Every lesson is sealed again and your merits, streak and accuracy record are erased. Your audio lessons, cards and drill scores are not touched.',
-          actions: [{ label: 'Cancel', value: false, kind: 'ghost' }, { label: 'Erase', value: true, kind: 'danger', primary: true }] })) {
-          RD.p = rdFresh(); rdSave(); renderReadHome();
-        }
-      } })));
+          h('span', { class: 'cnt', text: `${n} / ${ls.length}` }),
+          icon('chev'),
+          h('span', { class: 'unit-bar' }, h('i', { style: `width:${n / ls.length * 100}%` })))),
+        h('p', { class: 'unit-desc', text: first.unitDesc }),
+        h('div', { class: 'seals' }, ls.map(seal)));
+    }));
 }
 
 /* ---------- lesson runner ---------- */
@@ -2675,7 +2886,8 @@ function renderAlphabet(picked) {
 }
 
 /* ---------- the record: reading stats, plus the rest of the app ---------- */
-function renderRecord() {
+function renderProgress() {
+  const pRoot = $('#progress-root');
   const p = RD.p, entries = Object.entries(p.reviewStats);
   const seen = entries.reduce((s, [, v]) => s + v.seen, 0), right = entries.reduce((s, [, v]) => s + v.correct, 0);
   const weak = entries.filter(([k, v]) => /^(letter|vowel):/.test(k) && v.seen >= 3 && v.correct < v.seen)
@@ -2685,26 +2897,82 @@ function renderRecord() {
   const drills = topicStat('all'), roots = rStat();
   const cardsCell = cell('…', 'Cards pinned to audio');
   DB.all('cards').then(cs => { cardsCell.firstChild.textContent = String(cs.length); }).catch(() => { cardsCell.firstChild.textContent = '—'; });
-  mount(rRoot,
-    h('a', { class: 'back', href: '#/read' }, icon('back'), 'Lessons'),
-    h('div', { class: 'lesson-head' }, h('h1', { text: 'The record' }), h('p', { text: 'A day is kept by finishing any lesson, sprint, drill round or card review.' })),
-    h('div', { class: 'cells' }, cell(`${p.completed.length}/${CURRICULUM.length}`, 'Reading lessons'), cell(p.xp || 0, 'Merits'), cell(liveStreak(), liveStreak() === 1 ? 'Day kept' : 'Days kept'), cell(p.bestStreak || 0, 'Best streak'),
-      cell(p.fluencyBest || '—', 'Fluency best'), cell(drills.n ? Math.round(drills.c / drills.n * 100) + '%' : '—', `Phrase drills · ${drills.n} answered`),
-      cell(roots.n ? Math.round(roots.c / roots.n * 100) + '%' : '—', `Verb roots · ${roots.n} answered`), cardsCell),
-    h('div', { class: 'sec-h' }, h('h2', { text: 'Reading accuracy' }), h('small', { text: seen ? `across ${seen} graded answers` : '' })),
-    seen ? h('div', { class: 'q-top', style: 'padding-top:0' }, h('div', { class: 'meter' }, h('i', { style: `width:${right / seen * 100}%` })), h('span', { class: 'rv-count', text: Math.round(right / seen * 100) + '%' }))
-      : h('p', { class: 'muted', text: 'No graded answers yet.' }),
+  const days = liveStreak();
+  const acc = (label, c, n, unit, href) => h('a', { class: 'acc-row', href },
+    h('span', { class: 'acc-l' }, h('strong', { text: label }), h('small', { text: n ? `${n} ${unit}` : 'nothing yet' })),
+    h('span', { class: 'acc-pct', text: n ? Math.round(c / n * 100) + '%' : '—' }),
+    h('span', { class: 'meter' }, h('i', { style: `width:${n ? c / n * 100 : 0}%` })));
+  mount(pRoot,
+    h('div', { class: 'hero', 'data-glyph': 'ד' },
+      h('p', { class: 'eyebrow', text: 'Your record' }),
+      h('h1', null, 'Progress ', h('span', { class: 'he', lang: 'he', text: 'הִתְקַדְּמוּת' }))),
+    h('div', { class: 'streak' },
+      h('span', { class: 'streak-ic' }, icon('flame')),
+      h('span', null, h('b', { text: String(days) }), h('small', { text: days === 1 ? 'day kept' : 'days kept' })),
+      h('span', { class: 'streak-side' }, h('span', null, 'Best ', h('b', { text: String(p.bestStreak || 0) })), h('span', null, 'Merits ', h('b', { text: String(p.xp || 0) })))),
+    h('p', { class: 'streak-note', text: 'A day is kept by finishing any lesson, sprint, drill round or card review.' }),
+    h('div', { class: 'cells' }, cell(`${p.completed.length}/${CURRICULUM.length}`, 'Reading lessons'), cell(p.fluencyBest || '—', 'Fluency best'), cardsCell,
+      cell(drills.n + roots.n, 'Drill answers')),
+    h('div', { class: 'sec-h' }, h('h2', { text: 'Accuracy' })),
+    h('div', { class: 'card acc' },
+      acc('Reading', right, seen, 'graded answers', '#/read'),
+      acc('Phrase drills', drills.c, drills.n, 'answered', '#/drills'),
+      acc('Verb roots', roots.c, roots.n, 'answered', '#/drills/roots')),
     h('div', { class: 'sec-h' }, h('h2', { text: 'Worth another look' })),
-    weak.length ? h('ul', { class: 'sents' }, weak.map(w => h('li', { class: 'weak' },
+    weak.length ? h('ul', { class: 'card weak-list' }, weak.map(w => h('li', { class: 'weak' },
       h('span', { class: 'he', lang: 'he', text: w.isVowel ? LETTERS.alef.char + w.it.mark : w.it.char }),
       h('span', null, h('strong', { text: w.it.name }), h('small', { text: `${Math.round(w.acc * 100)}% right · ${plural(w.seen, 'try').replace('trys', 'tries')}` })))))
-      : h('p', { class: 'muted', text: 'Nothing to flag yet — keep going and this will list the letters and vowels you miss most.' }),
+      : h('p', { class: 'card muted-card', text: 'Nothing to flag yet — keep going and this will list the letters and vowels you miss most.' }),
     weak.length > 0 && h('div', { class: 'result-actions' }, h('a', { class: 'btn primary big', href: '#/read/practice', text: 'Practice weak spots' })),
-    h('div', { class: 'sec-h' }, h('h2', { text: 'Backup' }), h('small', { text: 'everything here, plus your cards · not audio' })),
-    h('div', { class: 'backup' },
-      h('button', { class: 'btn', id: 'rec-export', onclick: exportBackup }, icon('download'), 'Export backup'),
-      h('button', { class: 'btn ghost', onclick: () => $('#import-file').click() }, icon('upload'), 'Import…')),
-    offlineNote());
+    h('a', { class: 'link-card', href: '#/settings' }, icon('download'), h('span', null, h('strong', { text: 'Back up your progress' }), h('small', { text: 'Export or import in Settings' })), icon('chev')));
+}
+
+/* =====================================================================
+   SETTINGS — appearance, voice, backup, start over
+   ===================================================================== */
+function renderSettings() {
+  const sRoot = $('#settings-root');
+  const themeNow = root.dataset.theme || 'system';
+  const setTheme = t => {
+    if (t === 'system') { delete root.dataset.theme; try { localStorage.removeItem('ozen.theme'); } catch (e) { /* storage off */ } }
+    else { root.dataset.theme = t; LS.set('theme', t); }
+    paintTheme(); renderSettings();
+  };
+  const row = (label, sub, control) => h('div', { class: 'set-row' }, h('span', null, h('strong', { text: label }), sub && h('small', { text: sub })), control);
+  const storage = h('small', { class: 'muted', id: 'storage' });
+  if (navigator.storage && navigator.storage.estimate) {
+    navigator.storage.estimate().then(e => {
+      if (!e || !e.usage) return;
+      const mb = e.usage / 1048576;
+      storage.textContent = `Using about ${mb < 10 ? mb.toFixed(1) : Math.round(mb)} MB of this browser’s storage.`;
+    }).catch(() => {});
+  }
+  const confirmReset = (title, text) => ask({ title, text, actions: [{ label: 'Cancel', value: false, kind: 'ghost' }, { label: 'Erase', value: true, kind: 'danger', primary: true }] });
+  const answered = topicStat('all').n + rStat().n;
+  mount(sRoot,
+    h('div', { class: 'hero', 'data-glyph': 'ה' }, h('p', { class: 'eyebrow', text: 'Preferences' }), h('h1', { text: 'Settings' })),
+    h('section', { class: 'card set-card' }, h('h2', { text: 'Appearance' }),
+      row('Theme', null, h('div', { class: 'seg theme-seg', role: 'group', 'aria-label': 'Theme' },
+        [['system', 'Auto'], ['light', 'Light'], ['dark', 'Dark']].map(([id, label]) => h('button', { 'aria-pressed': String(themeNow === id), text: label, onclick: () => setTheme(id) })))),
+      row('Hebrew text size', 'Everywhere in the app', hebrewSizeControl(renderSettings))),
+    h('section', { class: 'card set-card' }, h('h2', { text: 'Hebrew voice' }),
+      TTS.voice
+        ? [h('p', { class: 'set-note', text: `Read-aloud buttons use ${TTS.voice.name}.` }),
+          row('Read the pointed text', 'Can sound more careful with niqqud', h('button', { class: 'switch', role: 'switch', 'aria-checked': String(DR.voiceNiqqud), 'aria-label': 'Voice reads pointed text',
+            onclick: () => { DR.voiceNiqqud = !DR.voiceNiqqud; LS.set('dVoiceNiqqud', DR.voiceNiqqud); renderSettings(); } }, h('i')))]
+        : h('p', { class: 'set-note', text: 'This browser has no Hebrew voice, so the listen buttons are hidden. On a phone, add Hebrew under the system’s text-to-speech or spoken-content voices, then reopen Ozen.' })),
+    h('section', { class: 'card set-card' }, h('h2', { text: 'Backup' }),
+      h('p', { class: 'set-note', text: 'One file with your cards, reading progress, drill and verb scores, streak and settings. Audio isn’t included. Importing never erases newer progress.' }),
+      h('div', { class: 'backup' },
+        h('button', { class: 'btn', id: 'export', onclick: exportBackup }, icon('download'), 'Export backup'),
+        h('button', { class: 'btn ghost', id: 'import', onclick: () => $('#import-file').click() }, icon('upload'), 'Import…')),
+      storage, h('div', { id: 'offline' }, offlineNote())),
+    h('section', { class: 'card set-card' }, h('h2', { text: 'Start over' }),
+      row('Reading course', 'Seal every lesson again, clear merits and streak', h('button', { class: 'btn sm danger', id: 'reset-read', disabled: !RD.p.completed.length && !RD.p.xp, text: 'Reset',
+        onclick: async () => { if (await confirmReset('Reset reading progress?', 'Every lesson is sealed again and your merits, streak and accuracy record are erased. Your audio lessons, cards and drill scores are not touched.')) { RD.p = rdFresh(); rdSave(); renderSettings(); } } })),
+      row('Drill scores', 'Phrase drills and verb roots', h('button', { class: 'btn sm danger', id: 'reset-drills', disabled: !answered, text: 'Reset',
+        onclick: async () => { if (await confirmReset('Reset drill scores?', 'Scores for every phrase topic and verb drill go back to zero.')) { DR.scores = {}; DR.items = {}; LS.set('scores', DR.scores); LS.set('dItems', DR.items); renderSettings(); } } }))),
+    h('p', { class: 'set-foot', text: 'Ozen keeps everything on this device. Nothing is sent anywhere.' }));
 }
 
 /* =====================================================================
@@ -2765,34 +3033,20 @@ function topicTile(t) {
     h('span', null, h('strong', { text: t.en }), h('small', { text: s.n ? `${pct}% right · ${s.n} answered` : `${t.items.length} sentences · new` })),
     h('span', { class: 'meter' }, h('i', { style: `width:${pct}%` })));
 }
+function drillsSwitch(active) {
+  return h('nav', { class: 'subnav', 'aria-label': 'Drill type' },
+    h('a', { href: '#/drills', 'aria-current': active === 'phrases' ? 'page' : null, text: 'Phrases' }),
+    h('a', { href: '#/drills/roots', 'aria-current': active === 'roots' ? 'page' : null, text: 'Verb roots' }));
+}
 function renderDrillHome() {
   dRoot.classList.toggle('hide-dtr', !DR.tr);
-  const answered = topicStat('all').n + rStat().n;
-  mount(dRoot, 
+  mount(dRoot,
     h('div', { class: 'hero', 'data-glyph': 'ג' },
-      h('p', { class: 'eyebrow', text: 'Part three · Phrase drills' }),
-      h('h1', null, 'Everyday phrases ', h('span', { class: 'he', lang: 'he', text: 'תִּרְגּוּל' })),
-      h('p', { class: 'lede', text: `${ALL_TOPIC.items.length} beginner sentences in seven topics, written for this app. Pick a topic to browse it and drill it three ways.` })),
-    h('div', { class: 'topics' }, TOPICS.map(topicTile), topicTile(ALL_TOPIC)),
-    h('div', { class: 'sec-h' }, h('h2', { text: 'Verb roots' }), h('small', { text: 'one root, many words' })),
-    (() => {
-      const s = rStat(), pct = s.n ? Math.round(s.c / s.n * 100) : 0;
-      return h('a', { class: 'topic r-card', href: '#/drills/roots' },
-        h('span', { class: 'he', lang: 'he', dir: 'rtl', text: 'א-כ-ל' }),
-        h('span', null, h('strong', { text: `${ROOTS.length} verbs · Pa’al, Pi’el, Hif’il` }),
-          h('small', { text: s.n ? `${pct}% right · ${s.n} answered` : 'Find the root, read the tense, build the form' })),
-        h('span', { class: 'meter' }, h('i', { style: `width:${pct}%` })));
-    })(),
-    h('p', { class: 'note-box novoice-only', text: 'This browser has no Hebrew voice installed, so the listen buttons are hidden. On a phone, add Hebrew under the system text-to-speech / spoken content voices.' }),
-    h('div', { class: 'sec-h' }, h('h2', { text: 'Settings' })),
-    h('div', { class: 'd-opts' }, hebrewSizeControl(renderDrillHome),
-      h('button', { class: 'chip voice-only', 'aria-pressed': String(DR.voiceNiqqud), text: 'Voice reads pointed text',
-        onclick: () => { DR.voiceNiqqud = !DR.voiceNiqqud; LS.set('dVoiceNiqqud', DR.voiceNiqqud); renderDrillHome(); } }),
-      h('button', { class: 'btn sm ghost', disabled: !answered, text: 'Reset all scores', onclick: async () => {
-        if (await ask({ title: 'Reset drill scores?', text: 'Scores for every topic go back to zero.', actions: [{ label: 'Cancel', value: false, kind: 'ghost' }, { label: 'Reset', value: true, kind: 'danger', primary: true }] })) {
-          DR.scores = {}; DR.items = {}; LS.set('scores', DR.scores); LS.set('dItems', DR.items); renderDrillHome();
-        }
-      } })));
+      h('p', { class: 'eyebrow', text: 'Drills' }),
+      h('h1', null, 'Everyday phrases ', h('span', { class: 'he', lang: 'he', text: 'תִּרְגּוּל' }))),
+    drillsSwitch('phrases'),
+    h('p', { class: 'lede', text: `${ALL_TOPIC.items.length} sentences in seven topics. Pick one to browse it and drill it three ways.` }),
+    h('div', { class: 'topics' }, TOPICS.map(topicTile), topicTile(ALL_TOPIC)));
 }
 
 function sentRow(it) {
@@ -2806,7 +3060,7 @@ function renderTopic(topic) {
   mount(dRoot, 
     h('a', { class: 'back', href: '#/drills' }, icon('back'), 'Topics'),
     h('div', { class: 'lesson-head' }, h('h1', null, topic.en, ' ', h('span', { class: 'he', lang: 'he', text: topic.he, style: 'color:var(--accent);font-weight:500;margin-inline-start:.2em' }))),
-    h('div', { class: 'sec-h' }, h('h2', { text: 'Drill' }), h('small', { text: 'scores are kept on this device' })),
+    h('div', { class: 'sec-h' }, h('h2', { text: 'Drill' }), h('small', { text: `${topic.items.length} sentences` })),
     h('div', { class: 'modes' }, MODES.map(m => {
       const s = modeStat(topic.id, m.id);
       return h('a', { class: 'mode', href: `#/drills/${topic.id}/${m.id}` },
@@ -3394,7 +3648,7 @@ const RMODES = [
   { id: 'which-form', title: 'Who and when?', sub: 'See a verb form, pick its person and tense' },
   { id: 'make-form', title: 'Build the form', sub: 'See a root and a meaning, pick the right form' },
 ];
-const RT = { group: LS.get('rGroup', 'all'), forms: LS.get('rForms', 'all'), tense: LS.get('rTense', 'Past'), open: new Set() };
+const RT = { group: LS.get('rGroup', 'all'), forms: LS.get('rForms', 'all'), tense: LS.get('rTense', 'Past'), open: new Set(), openGroups: new Set() };
 if (!TENSES.includes(RT.tense)) RT.tense = 'Past';
 if (RT.forms !== 'core') RT.forms = 'all';
 if (RT.group !== 'all' && !ROOT_GROUPS.some(g => g.id === RT.group)) RT.group = 'all';
@@ -3519,33 +3773,58 @@ function verbCard(v) {
     h('div', { class: 'r-fam' }, h('small', { text: 'Same root' }),
       v.fam.map(w => h('span', { class: 'r-famw' }, rootWord(DR.niqqud ? w[0] : w[1], v.root), h('span', { class: 'tr', text: w[2] }), h('span', { text: w[3] })))));
 }
+/** "Practice set" sheet: which verbs and which forms the three drills use */
+function openPracticeSheet() {
+  const d = $('#psheet') || document.body.appendChild(h('dialog', { class: 'psheet', id: 'psheet', 'aria-labelledby': 'psheet-t' }));
+  const paint = () => {
+    const chip = (key, id, label, store) => h('button', { class: 'chip', 'aria-pressed': String(RT[key] === id),
+      onclick: () => { RT[key] = id; LS.set(store, id); paint(); } }, mixed(label));
+    mount(d,
+      h('div', { class: 'psheet-h' }, h('h2', { id: 'psheet-t', text: 'Practice set' }),
+        h('button', { class: 'icon-btn', 'aria-label': 'Done', onclick: () => d.close() }, icon('close'))),
+      h('p', { class: 'psheet-l', text: 'Verbs' }),
+      h('div', { class: 'd-opts r-groups', role: 'group', 'aria-label': 'Which verbs to drill' }, chip('group', 'all', `All ${ROOTS.length} verbs`, 'rGroup'),
+        ROOT_GROUPS.map(g => chip('group', g.id, g.en, 'rGroup'))),
+      h('p', { class: 'psheet-l', text: 'Forms' }),
+      h('div', { class: 'd-opts r-forms', role: 'group', 'aria-label': 'Which forms to drill' },
+        chip('forms', 'all', `All ${RSLOTS.length} forms`, 'rForms'), chip('forms', 'core', `Core ${CORE_SLOTS.length} forms`, 'rForms'),
+        h('small', { class: 'r-core-hint', text: RT.forms === 'core' ? 'To …, I / he in the past, he / she in the present, I / he in the future.' : 'I, you, he, she, we, you all and they, in all three tenses.' })),
+      h('button', { class: 'btn primary big wide', text: 'Done', onclick: () => d.close() }));
+  };
+  d.onclose = () => { if (S.view === 'drills' && !DR.ses) renderRootsHome(); };
+  d.onclick = e => { if (e.target === d) d.close(); };
+  paint();
+  d.showModal();
+}
 function renderRootsHome() {
   dRoot.classList.toggle('hide-dtr', !DR.tr);
-  const groupChip = (id, label) => h('button', { class: 'chip', 'aria-pressed': String(RT.group === id),
-    onclick: () => { RT.group = id; LS.set('rGroup', id); renderRootsHome(); } }, mixed(label));
-  const pool = rPool(), groups = ROOT_GROUPS.filter(g => RT.group === 'all' || g.id === RT.group);
+  const pool = rPool();
+  const setLabel = (RT.group === 'all' ? `All ${pool.length} verbs` : `${rGroupOf(RT.group).en} · ${pool.length} verbs`);
   mount(dRoot,
-    h('a', { class: 'back', href: '#/drills' }, icon('back'), 'Topics'),
-    h('div', { class: 'lesson-head' }, h('h1', null, 'Verb roots ', h('span', { class: 'he', lang: 'he', text: 'שָׁרָשִׁים', style: 'color:var(--accent);font-weight:500;margin-inline-start:.2em' }))),
-    h('p', { class: 'r-lede', text: 'Each verb is three root letters poured into a mold, called a binyan. Most of these are Pa’al, the basic mold, sorted by how their roots bend it. Pi’el and Hif’il, two more molds, come last. Every verb has its full set of forms: I, you, he, she, we, you all and they, in past, present and future.' }),
-    h('div', { class: 'sec-h' }, h('h2', { text: 'Drill' }), h('small', null, mixed((RT.group === 'all' ? `all ${pool.length} verbs` : `${pool.length} verbs · ${rGroupOf(RT.group).en}`) + (RT.forms === 'core' ? ' · core forms' : '')))),
-    h('div', { class: 'd-opts r-groups', role: 'group', 'aria-label': 'Which verbs to drill' }, groupChip('all', 'All verbs'), ROOT_GROUPS.map(g => groupChip(g.id, g.en))),
-    h('div', { class: 'd-opts r-forms', role: 'group', 'aria-label': 'Which forms to drill' },
-      [['all', `All ${RSLOTS.length} forms`], ['core', `Core ${CORE_SLOTS.length} forms`]].map(([id, label]) =>
-        h('button', { class: 'chip', 'aria-pressed': String(RT.forms === id), text: label, onclick: () => { RT.forms = id; LS.set('rForms', id); renderRootsHome(); } })),
-      RT.forms === 'core' && h('small', { class: 'r-core-hint', text: 'To …, I / he in the past, he / she in the present, I / he in the future.' })),
+    h('div', { class: 'hero', 'data-glyph': 'ג' },
+      h('p', { class: 'eyebrow', text: 'Drills' }),
+      h('h1', null, 'Verb roots ', h('span', { class: 'he', lang: 'he', text: 'שָׁרָשִׁים' }))),
+    drillsSwitch('roots'),
+    h('p', { class: 'lede', text: 'Every verb is three root letters poured into a mold, a binyan. Spot the root, read the tense, build the form.' }),
+    h('button', { class: 'pset', id: 'pset', onclick: openPracticeSheet }, icon('sliders'),
+      h('span', null, h('small', { text: 'Practice set' }), h('strong', null, mixed(setLabel)), h('small', { text: RT.forms === 'core' ? `Core ${CORE_SLOTS.length} forms` : `All ${RSLOTS.length} forms` })),
+      h('span', { class: 'pset-go', text: 'Change' })),
     h('div', { class: 'modes' }, RMODES.map(m => {
       const s = rStat(m.id);
       return h('a', { class: 'mode', href: '#/drills/roots/' + m.id },
         h('strong', { text: m.title }), h('small', { text: m.sub }),
         h('span', { class: 'pct' }, s.n ? Math.round(s.c / s.n * 100) + '%' : '—', h('small', { text: s.n ? `${s.c} / ${s.n}` : 'new' })));
     })),
-    h('div', { class: 'sec-h' }, h('h2', { text: 'The verbs' }), h('small', { text: 'tap one to see every form · root letters in colour' })),
+    h('div', { class: 'sec-h' }, h('h2', { text: 'Browse the verbs' }), h('small', { text: `${ROOTS.length} verbs · root letters in colour` })),
     drillOptions(renderRootsHome),
-    groups.map(g => h('section', { class: 'r-group' },
-      h('div', { class: 'r-gh' }, h('strong', null, mixed(g.en)), h('span', { class: 'he', lang: 'he', dir: 'rtl', text: g.he })),
-      h('p', { class: 'r-tip' }, mixed(g.tip)),
-      h('div', { class: 'r-verbs' }, ROOTS.filter(v => v.g === g.id).map(verbCard)))),
+    ROOT_GROUPS.map(g => {
+      const vs = ROOTS.filter(v => v.g === g.id);
+      return h('details', { class: 'r-group', open: RT.openGroups.has(g.id), ontoggle: e => RT.openGroups[e.currentTarget.open ? 'add' : 'delete'](g.id) },
+        h('summary', null, h('span', { class: 'r-gh' }, h('strong', null, mixed(g.en)), h('small', { text: plural(vs.length, 'verb') })),
+          h('span', { class: 'he', lang: 'he', dir: 'rtl', text: g.he }), icon('chev')),
+        h('p', { class: 'r-tip' }, mixed(g.tip)),
+        h('div', { class: 'r-verbs' }, vs.map(verbCard)));
+    }),
     h('p', { class: 'r-src' }, 'The seven core forms of each Pa’al verb were checked against ', h('a', { href: 'https://www.pealim.com', target: '_blank', rel: 'noopener', text: 'pealim.com' }),
       '; the other forms follow the same patterns. In speech, “you (pl.)” in the past usually sounds like the rest of the past: katavtem rather than the formal ktavtem.'));
 }
@@ -3645,8 +3924,8 @@ function renderRootsResult() {
              #/drills · #/drills/<topic> · #/drills/<topic>/<mode>
              #/drills/roots · #/drills/roots/<find-root | which-form | make-form>
    ===================================================================== */
-const VIEWS = { library: '#v-library', lesson: '#v-lesson', review: '#v-review', drills: '#v-drills', read: '#v-read' };
-const NAV = { read: '#/read', listen: '#/listen', drills: '#/drills' };
+const VIEWS = { library: '#v-library', lesson: '#v-lesson', review: '#v-review', drills: '#v-drills', read: '#v-read', progress: '#v-progress', settings: '#v-settings' };
+const NAV = { read: '#/read', listen: '#/listen', drills: '#/drills', progress: '#/progress' };
 function showView(name) {
   const prev = S.view;
   if (prev !== name) {
@@ -3672,18 +3951,26 @@ async function route() {
   if ($('#modal').open) $('#modal').close();
   let parts = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean).map(s => { try { return decodeURIComponent(s); } catch (e) { return s; } });
   if (!parts.length) parts = [LS.get('tab', 'listen')];
-  const [first, a, b] = parts, tab = first === 'drills' || first === 'read' ? first : 'listen';
+  const [first, a, b] = parts, tab = ['drills', 'read', 'progress', 'settings'].includes(first) ? first : 'listen';
+  // the tab bar shows on browsing pages and steps aside inside a lesson, a review or a drill round
+  let nav = true;
   try {
-    if (tab === 'drills') {
+    if (tab === 'progress' || tab === 'settings') {
+      showView(tab); window.scrollTo(0, 0);
+      if (tab === 'progress') renderProgress(); else renderSettings();
+    } else if (tab === 'drills') {
+      nav = !(a && b);
       showView('drills'); renderDrills(a, b);
       NAV.drills = '#/drills' + (a ? '/' + a : '');
     } else if (tab === 'read') {
+      nav = !a || a === 'alphabet';
       showView('read'); renderRead(a);
       NAV.read = '#/read';                                   // a lesson in progress is not resumable, so the tab returns to the path
     } else if (a) {
       const ok = await openLesson(a);
       if (seq !== routeSeq) return;
       if (!ok) { location.replace('#/listen'); return; }
+      nav = false;
       if (b === 'review') { showView('review'); clearLoop(); startReview(); }
       else { showView('lesson'); renderLesson(); }
       NAV.listen = '#/listen/' + a;
@@ -3696,12 +3983,15 @@ async function route() {
     toast('Storage isn’t available in this browser window (private mode?). Lessons can’t be saved.', 6000);
     showView(tab === 'listen' ? 'library' : tab);
   }
-  LS.set('tab', tab);
+  document.body.classList.toggle('has-nav', nav);
+  if (tab !== 'settings') LS.set('tab', tab);
   for (const t of Object.keys(NAV)) {                       // the active tab goes to its own front page, the others back to where I left them
     const el = $('#tab-' + t);
     el.href = t === tab ? '#/' + t : NAV[t];
     if (t === tab) el.setAttribute('aria-current', 'page'); else el.removeAttribute('aria-current');
   }
+  const gear = $('#tab-settings');
+  if (tab === 'settings') gear.setAttribute('aria-current', 'page'); else gear.removeAttribute('aria-current');
 }
 window.addEventListener('hashchange', route);
 
@@ -3714,10 +4004,8 @@ $$('[data-ic]').forEach(el => { el.innerHTML = svg(el.dataset.ic); });
 function effectiveTheme() { return root.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); }
 function paintTheme() {
   const dark = effectiveTheme() === 'dark';
-  $('#theme-ic').replaceChildren(icon(dark ? 'sun' : 'moon'));
   $('meta[name=theme-color]').setAttribute('content', dark ? '#13141A' : '#F2ECDD');
 }
-$('#theme').addEventListener('click', () => { const t = effectiveTheme() === 'dark' ? 'light' : 'dark'; root.dataset.theme = t; LS.set('theme', t); paintTheme(); });
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', paintTheme);
 
 /* library */
@@ -3729,8 +4017,6 @@ $('#file-one').addEventListener('change', async e => {
   await addFiles(files, id); route();
 });
 $('#attach').addEventListener('click', () => { if (cur.lesson) { attachTarget = cur.lesson.id; $('#file-one').click(); } });
-$('#export').addEventListener('click', exportBackup);
-$('#import').addEventListener('click', () => $('#import-file').click());
 $('#import-file').addEventListener('change', async e => { const f = e.target.files[0]; e.target.value = ''; if (f) await importBackup(f); });
 
 /* drag & drop anywhere */
@@ -3842,6 +4128,7 @@ window.addEventListener('pagehide', savePos);
 if (window.speechSynthesis) {
   refreshVoices();
   try { speechSynthesis.addEventListener('voiceschanged', refreshVoices); } catch (e) { speechSynthesis.onvoiceschanged = refreshVoices; }
+  try { speechSynthesis.addEventListener('voiceschanged', () => { if (S.view === 'settings') renderSettings(); }); } catch (e) { /* older browsers */ }
 }
 
 // installable + offline when served from a website (a plain file:// copy works as before)
